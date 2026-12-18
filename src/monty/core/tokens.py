@@ -13,7 +13,7 @@ class TokenError(ValueError):
     pass
 
 
-def new_token() -> str:
+def generate_token() -> str:
     return secrets.token_urlsafe(TOKEN_BYTES)
 
 
