@@ -13,6 +13,7 @@ license-files = ["LICENSE"]
 dependencies = [
     "gpiozero==2.0.1.post3",
     "mcp==2.3.0",
+    "smbus2==0.6.1",
     "starlette==1.10.0",
     "uvicorn==0.58.0",
 ]

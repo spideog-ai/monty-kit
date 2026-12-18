@@ -5,7 +5,7 @@ from mcp.server.mcpserver import MCPServer
 from starlette.applications import Starlette
 
 from monty.core.config import HwConfig
-from monty.hw.tools import gpio, system
+from monty.hw.tools import env, gpio, system
 
 HOST = "127.0.0.1"
 PORT = 8765
@@ -14,7 +14,10 @@ PORT = 8765
 def build_server(hw_config: HwConfig | None = None) -> MCPServer:
     server = MCPServer("monty-hw")
     system.register(server)
-    gpio.register(server, hw_config or HwConfig())
+    config = hw_config or HwConfig()
+    gpio.register(server, config)
+    if config.bme280 is not None:
+        env.register(server, config.bme280)
     return server
 
 
