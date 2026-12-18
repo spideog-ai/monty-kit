@@ -18,6 +18,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M3.1 core: certificate pinning and token generation | Built, in PR #3 | | |
 | M3.2 pairing: code, hub /pair, worker join, revoke, CLI | Built, in PR #3 | | |
 | M3.3 monty-fleet service: proxy, heartbeats, revoke retry | Built, in overnight PR | | |
+| M3.6 `monty nodes` and `monty doctor` | Built, in overnight PR | | |
 
 ## Gates
 

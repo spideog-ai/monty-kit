@@ -2,6 +2,8 @@
 
 import argparse
 import asyncio
+import json
+import os
 import subprocess
 import sys
 import time
@@ -9,9 +11,11 @@ from collections.abc import Sequence
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from monty import doctor, nodes
 from monty.core import pairing
 from monty.core.certs import fingerprint_sha256
 from monty.core.config import ConfigError, MontyConfig, load_config
+from monty.core.tokens import TokenError, load_token
 from monty.fleet.registry import Registry, RegistryError
 from monty.fleet.revoke import revoke_worker
 from monty.hw.join import JoinError, join
@@ -19,6 +23,7 @@ from monty.hw.unpaired import set_unpaired
 
 DEFAULT_CONFIG_PATH = "/etc/monty/monty.toml"
 WORKER_SERVICE = "monty-hw"
+FLEET_CREDENTIAL = "monty-fleet-token"
 RESTART_TIMEOUT_SECONDS = 30
 
 
@@ -45,6 +50,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="drop revoking records without contacting the worker",
     )
+    nodes_command = commands.add_parser("nodes", help="list the fleet's workers")
+    nodes_command.add_argument("--json", action="store_true")
+    check = commands.add_parser("doctor", help="check this machine's safety settings")
+    check.add_argument("--openclaw", default=doctor.DEFAULT_OPENCLAW_PATH)
+    check.add_argument(
+        "--env-file", help="KEY=VALUE lines that override the process environment"
+    )
     commands.add_parser("unpair", help="make this worker refuse every request")
     return parser
 
@@ -54,7 +66,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         config = load_config(arguments.config)
         return _run(arguments, config)
-    except (CliError, ConfigError, JoinError, pairing.CodeError, RegistryError) as e:
+    except (
+        CliError,
+        ConfigError,
+        JoinError,
+        pairing.CodeError,
+        RegistryError,
+        TokenError,
+        nodes.FleetUnreachable,
+    ) as e:
         print(f"monty: {e}", file=sys.stderr)
         return 1
 
@@ -67,6 +87,10 @@ def _run(arguments: argparse.Namespace, config: MontyConfig) -> int:
             return _join(config, arguments)
         case "revoke":
             return _revoke(config, arguments.name, arguments.force)
+        case "nodes":
+            return _nodes(config, arguments.json)
+        case "doctor":
+            return _doctor(config, arguments)
         case _:
             set_unpaired(Path(config.hw.server.unpaired_file))
             print("unpaired: this worker now refuses every request")
@@ -144,6 +168,32 @@ def _revoke(config: MontyConfig, name: str, force: bool) -> int:
         file=sys.stderr,
     )
     return 1
+
+
+def _nodes(config: MontyConfig, as_json: bool) -> int:
+    fleet = config.fleet
+    token = load_token(fleet.mcp_token_file, credential=FLEET_CREDENTIAL)
+    url = nodes.fleet_url(fleet.mcp_host, fleet.mcp_port)
+    workers = asyncio.run(nodes.fetch_workers(url, token))
+    if as_json:
+        print(json.dumps(workers, indent=2))
+    else:
+        print(nodes.render_table(workers, time.time()))
+    return 0
+
+
+def _doctor(config: MontyConfig, arguments: argparse.Namespace) -> int:
+    findings = doctor.run_doctor(
+        Path(arguments.openclaw).expanduser(),
+        None if arguments.env_file is None else Path(arguments.env_file),
+        config,
+        os.environ,
+    )
+    for finding in findings:
+        print(finding.render())
+    if not findings:
+        print("no problems found")
+    return 1 if findings else 0
 
 
 def _force_revoke(registry: Registry, name: str) -> int:
