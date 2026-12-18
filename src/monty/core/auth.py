@@ -1,4 +1,4 @@
-"""Bearer token authentication for the worker's ASGI app."""
+"""Bearer token authentication for the hub and worker ASGI apps."""
 
 import hmac
 from pathlib import Path

@@ -10,9 +10,9 @@ import uvicorn
 from mcp.server.mcpserver import MCPServer
 from starlette.types import ASGIApp
 
+from monty.core.auth import BearerAuthMiddleware
 from monty.core.config import ConfigError, HwConfig, load_config
 from monty.core.tokens import TokenError, load_token
-from monty.hw.auth import BearerAuthMiddleware
 from monty.hw.camera import Camera
 from monty.hw.tools import camera as camera_tools
 from monty.hw.tools import env, gpio, system

@@ -3,15 +3,14 @@
 import httpx2
 
 from monty.core.pinning import pinned_client
-from monty.fleet.registry import Registry
+from monty.fleet.registry import Registry, WorkerRecord
 
 FORGET_PATH = "/pairing/forget"
 FORGET_TIMEOUT_SECONDS = 5.0
 
 
-async def revoke_worker(registry: Registry, name: str) -> bool:
+async def send_forget(registry: Registry, record: WorkerRecord) -> bool:
     """Return True once the worker has forgotten its token and the record is gone."""
-    record = registry.mark_revoking(name)
     try:
         async with pinned_client(
             record.worker_fp,
@@ -25,3 +24,7 @@ async def revoke_worker(registry: Registry, name: str) -> bool:
         return False
     registry.remove(record.token)
     return True
+
+
+async def revoke_worker(registry: Registry, name: str) -> bool:
+    return await send_forget(registry, registry.mark_revoking(name))

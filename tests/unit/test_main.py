@@ -4,9 +4,9 @@ from typing import Any
 import pytest
 import uvicorn
 
+from monty.core.auth import BearerAuthMiddleware
 from monty.core.config import ConfigError, HwConfig
 from monty.hw import server
-from monty.hw.auth import BearerAuthMiddleware
 
 TOKEN = "main-test-token"
 

@@ -73,3 +73,13 @@ def test_credentials_directory_without_the_file_falls_back(tmp_path: Path) -> No
 
 def test_generate_token_carries_32_bytes_of_entropy() -> None:
     assert len(base64.urlsafe_b64decode(generate_token() + "=")) == 32
+
+
+def test_a_named_credential_is_read_instead_of_the_worker_one(tmp_path: Path) -> None:
+    credentials = tmp_path / "creds"
+    credentials.mkdir()
+    (credentials / "monty-hw-token").write_text("worker\n")
+    (credentials / "monty-fleet-token").write_text("fleet\n")
+    environment = {"CREDENTIALS_DIRECTORY": str(credentials)}
+    assert load_token(None, environment, credential="monty-fleet-token") == "fleet"
+    assert load_token(None, environment) == "worker"

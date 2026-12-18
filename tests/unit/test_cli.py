@@ -155,3 +155,52 @@ def test_default_paths_match_the_adr() -> None:
     assert FleetConfig().registry_file == "/var/lib/monty/fleet/workers.json"
     assert FleetConfig().port == 8767
     assert ServerConfig().unpaired_file == "/var/lib/monty/unpaired"
+
+
+def add_record(tmp_path: Path, name: str, state: str, token: str) -> None:
+    from typing import cast
+
+    from monty.fleet.registry import State
+
+    Registry(tmp_path / "fleet" / "workers.json").add(
+        WorkerRecord(
+            name=name,
+            url="https://127.0.0.1:1",
+            worker_fp="aa" * 32,
+            token=token,
+            paired_at=0.0,
+            state=cast("State", state),
+        )
+    )
+
+
+def test_revoke_force_drops_revoking_records_without_contacting_the_worker(
+    config_path: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from monty.fleet import revoke
+
+    async def forbidden(*_: object, **__: object) -> bool:
+        raise AssertionError("force must not contact the worker")
+
+    monkeypatch.setattr(revoke, "send_forget", forbidden)
+    monkeypatch.setattr(cli, "revoke_worker", forbidden)
+    add_record(tmp_path, "worker-1", "paired", "tok-live")
+    registry = Registry(tmp_path / "fleet" / "workers.json")
+    registry.mark_revoking("worker-1")
+    add_record(tmp_path, "worker-2", "paired", "tok-other")
+    assert run(config_path, "revoke", "--force", "worker-1") == 0
+    assert [record.name for record in registry.records()] == ["worker-2"]
+    assert "worker-1" in capsys.readouterr().out
+
+
+def test_revoke_force_leaves_live_records_alone(
+    config_path: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    add_record(tmp_path, "worker-1", "paired", "tok-live")
+    assert run(config_path, "revoke", "--force", "worker-1") != 0
+    [record] = Registry(tmp_path / "fleet" / "workers.json").records()
+    assert record.state == "paired"
+    assert "worker-1" in capsys.readouterr().err

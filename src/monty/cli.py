@@ -40,6 +40,11 @@ def build_parser() -> argparse.ArgumentParser:
     joining.add_argument("--replace", action="store_true")
     revoke = commands.add_parser("revoke", help="revoke a worker on the hub")
     revoke.add_argument("name")
+    revoke.add_argument(
+        "--force",
+        action="store_true",
+        help="drop revoking records without contacting the worker",
+    )
     commands.add_parser("unpair", help="make this worker refuse every request")
     return parser
 
@@ -61,7 +66,7 @@ def _run(arguments: argparse.Namespace, config: MontyConfig) -> int:
         case "join":
             return _join(config, arguments)
         case "revoke":
-            return _revoke(config, arguments.name)
+            return _revoke(config, arguments.name, arguments.force)
         case _:
             set_unpaired(Path(config.hw.server.unpaired_file))
             print("unpaired: this worker now refuses every request")
@@ -127,8 +132,10 @@ def _restart_worker() -> None:
         )
 
 
-def _revoke(config: MontyConfig, name: str) -> int:
+def _revoke(config: MontyConfig, name: str, force: bool) -> int:
     registry = Registry(Path(config.fleet.registry_file))
+    if force:
+        return _force_revoke(registry, name)
     if asyncio.run(revoke_worker(registry, name)):
         print(f"{name} has forgotten the hub and is removed")
         return 0
@@ -137,6 +144,17 @@ def _revoke(config: MontyConfig, name: str) -> int:
         file=sys.stderr,
     )
     return 1
+
+
+def _force_revoke(registry: Registry, name: str) -> int:
+    dropped = registry.drop_revoking(name)
+    if not dropped:
+        raise CliError(
+            f"no revoking record named {name}; run monty revoke {name} first"
+        )
+    for record in dropped:
+        print(f"dropped {record.name} ({record.url}) without contacting the worker")
+    return 0
 
 
 if __name__ == "__main__":

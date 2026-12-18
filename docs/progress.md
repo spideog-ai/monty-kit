@@ -17,6 +17,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M2.6 token auth and TLS; contract and security suites in CI | Built, in overnight PR | | |
 | M3.1 core: certificate pinning and token generation | Built, in PR #3 | | |
 | M3.2 pairing: code, hub /pair, worker join, revoke, CLI | Built, in PR #3 | | |
+| M3.3 monty-fleet service: proxy, heartbeats, revoke retry | Built, in overnight PR | | |
 
 ## Gates
 

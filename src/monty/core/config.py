@@ -1,5 +1,6 @@
 """Configuration loading for monty services."""
 
+import ipaddress
 import math
 import tomllib
 from collections.abc import Mapping
@@ -25,6 +26,12 @@ DEFAULT_HUB_FP_FILE = "/var/lib/monty/hub_fp"
 DEFAULT_PAIRING_DIR = "/var/lib/monty/pairing"
 DEFAULT_REGISTRY_FILE = "/var/lib/monty/fleet/workers.json"
 MAX_PORT = 65535
+DEFAULT_MCP_HOST = "127.0.0.1"
+DEFAULT_MCP_PORT = 8766
+DEFAULT_HEARTBEAT_SECONDS = 30.0
+DEFAULT_OFFLINE_AFTER_SECONDS = 90.0
+DEFAULT_CALL_TIMEOUT_SECONDS = 30.0
+OFFLINE_REPORT_LIMIT_SECONDS = 120.0
 
 
 class ConfigError(ValueError):
@@ -76,6 +83,12 @@ class FleetConfig:
     key_file: str | None = None
     pairing_dir: str = DEFAULT_PAIRING_DIR
     registry_file: str = DEFAULT_REGISTRY_FILE
+    mcp_host: str = DEFAULT_MCP_HOST
+    mcp_port: int = DEFAULT_MCP_PORT
+    mcp_token_file: str | None = None
+    heartbeat_seconds: float = DEFAULT_HEARTBEAT_SECONDS
+    offline_after_seconds: float = DEFAULT_OFFLINE_AFTER_SECONDS
+    call_timeout_seconds: float = DEFAULT_CALL_TIMEOUT_SECONDS
 
 
 @dataclass(frozen=True)
@@ -239,9 +252,41 @@ def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
     where = "fleet"
     _reject_unknown(
         entry,
-        {"host", "port", "cert_file", "key_file", "pairing_dir", "registry_file"},
+        {
+            "host",
+            "port",
+            "cert_file",
+            "key_file",
+            "pairing_dir",
+            "registry_file",
+            "mcp_host",
+            "mcp_port",
+            "mcp_token_file",
+            "heartbeat_seconds",
+            "offline_after_seconds",
+            "call_timeout_seconds",
+        },
         where,
     )
+    heartbeat = _parse_seconds(
+        entry, "heartbeat_seconds", DEFAULT_HEARTBEAT_SECONDS, where
+    )
+    offline_after = _parse_seconds(
+        entry, "offline_after_seconds", DEFAULT_OFFLINE_AFTER_SECONDS, where
+    )
+    if heartbeat + offline_after > OFFLINE_REPORT_LIMIT_SECONDS:
+        raise ConfigError(
+            f"{where}.offline_after_seconds plus {where}.heartbeat_seconds "
+            f"must be at most {OFFLINE_REPORT_LIMIT_SECONDS:g}"
+        )
+    call_timeout = _parse_seconds(
+        entry, "call_timeout_seconds", DEFAULT_CALL_TIMEOUT_SECONDS, where
+    )
+    if heartbeat + call_timeout >= offline_after:
+        raise ConfigError(
+            f"{where}.heartbeat_seconds plus {where}.call_timeout_seconds "
+            f"must be below {where}.offline_after_seconds"
+        )
     return FleetConfig(
         host=_optional_text(entry, "host", where) or DEFAULT_SERVER_HOST,
         port=_parse_port(entry, DEFAULT_FLEET_PORT, where),
@@ -250,13 +295,53 @@ def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
         pairing_dir=_optional_text(entry, "pairing_dir", where) or DEFAULT_PAIRING_DIR,
         registry_file=_optional_text(entry, "registry_file", where)
         or DEFAULT_REGISTRY_FILE,
+        mcp_host=_parse_loopback_host(entry, where),
+        mcp_port=_parse_port(entry, DEFAULT_MCP_PORT, where, key="mcp_port"),
+        mcp_token_file=_optional_text(entry, "mcp_token_file", where),
+        heartbeat_seconds=heartbeat,
+        offline_after_seconds=offline_after,
+        call_timeout_seconds=call_timeout,
     )
 
 
-def _parse_port(entry: Mapping[str, Any], default: int, where: str) -> int:
-    port = entry.get("port", default)
+def _parse_loopback_host(entry: Mapping[str, Any], where: str) -> str:
+    host = _optional_text(entry, "mcp_host", where) or DEFAULT_MCP_HOST
+    if host != "localhost" and not _is_loopback_address(host):
+        raise ConfigError(f"{where}.mcp_host must be a loopback address, not {host!r}")
+    return host
+
+
+def _is_loopback_address(host: str) -> bool:
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _parse_seconds(
+    entry: Mapping[str, Any], key: str, default: float, where: str
+) -> float:
+    value = entry.get(key, default)
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or value <= 0
+        or value > OFFLINE_REPORT_LIMIT_SECONDS
+    ):
+        raise ConfigError(
+            f"{where}.{key} must be above 0 and at most "
+            f"{OFFLINE_REPORT_LIMIT_SECONDS:g} seconds"
+        )
+    return float(value)
+
+
+def _parse_port(
+    entry: Mapping[str, Any], default: int, where: str, key: str = "port"
+) -> int:
+    port = entry.get(key, default)
     if isinstance(port, bool) or not isinstance(port, int) or not 0 < port <= MAX_PORT:
-        raise ConfigError(f"{where}.port must be an integer from 1 to {MAX_PORT}")
+        raise ConfigError(f"{where}.{key} must be an integer from 1 to {MAX_PORT}")
     return port
 
 

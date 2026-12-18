@@ -22,6 +22,7 @@ dependencies = [
 
 [project.scripts]
 monty = "monty.cli:main"
+monty-fleet = "monty.fleet.service:main"
 monty-hw = "monty.hw.server:main"
 
 [tool.uv.build-backend]

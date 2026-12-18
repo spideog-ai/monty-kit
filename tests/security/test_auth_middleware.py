@@ -8,7 +8,7 @@ from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-from monty.hw.auth import BearerAuthMiddleware
+from monty.core.auth import BearerAuthMiddleware
 
 TOKEN = "secret-token-value"
 
