@@ -355,6 +355,7 @@ name = "monty-kit"
 version = "0.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "gpiozero" },
     { name = "mcp" },
     { name = "smbus2" },
@@ -365,6 +366,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "anyio" },
+    { name = "httpx2" },
     { name = "pillow" },
     { name = "pyright", extra = ["nodejs"] },
     { name = "pytest" },
@@ -373,6 +375,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = "==51.0.1" },
     { name = "gpiozero", specifier = "==2.0.1.post3" },
     { name = "mcp", specifier = "==2.3.0" },
     { name = "smbus2", specifier = "==0.6.1" },
@@ -383,6 +386,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "anyio", specifier = "==4.16.0" },
+    { name = "httpx2", specifier = "==2.18.1" },
     { name = "pillow", specifier = "==13.0.0" },
     { name = "pyright", extras = ["nodejs"], specifier = "==1.1.414" },
     { name = "pytest", specifier = "==9.2.0" },

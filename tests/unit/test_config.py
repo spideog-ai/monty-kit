@@ -318,3 +318,45 @@ def test_camera_unknown_key_rejected(tmp_path: Path) -> None:
 def test_camera_must_be_a_table(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match=r"hw\.camera"):
         load(tmp_path, "[hw]\ncamera = 1\n")
+
+
+def test_server_section_defaults() -> None:
+    server = HwConfig().server
+    assert (server.host, server.port) == ("0.0.0.0", 8765)
+    assert server.cert_file is None
+    assert server.key_file is None
+    assert server.token_file is None
+
+
+def test_server_section_is_parsed(tmp_path: Path) -> None:
+    config = load(
+        tmp_path,
+        '[hw.server]\nhost = "192.0.2.5"\nport = 9000\n'
+        'cert_file = "/c.pem"\nkey_file = "/k.pem"\ntoken_file = "/t"\n',
+    )
+    server = config.hw.server
+    assert server.host == "192.0.2.5"
+    assert server.port == 9000
+    assert server.cert_file == "/c.pem"
+    assert server.key_file == "/k.pem"
+    assert server.token_file == "/t"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "port = 0",
+        "port = 70000",
+        "port = true",
+        'port = "80"',
+        "host = 5",
+        'host = ""',
+        "cert_file = 5",
+        'key_file = ""',
+        "token_file = false",
+        "bogus = 1",
+    ],
+)
+def test_bad_server_section_is_rejected(tmp_path: Path, body: str) -> None:
+    with pytest.raises(ConfigError):
+        load(tmp_path, f"[hw.server]\n{body}\n")
