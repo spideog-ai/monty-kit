@@ -5,7 +5,7 @@ import signal
 import sys
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import anyio
@@ -16,7 +16,9 @@ from monty.core.certs import fingerprint_sha256
 from monty.core.config import ConfigError, FleetConfig, load_config
 from monty.core.pairing import ActiveCodeStore
 from monty.core.tokens import TokenError, load_token
+from monty.fleet.events import EventService, RateLimiter
 from monty.fleet.health import FleetHealth
+from monty.fleet.hooks import HookClient
 from monty.fleet.pairing_app import build_pairing_app
 from monty.fleet.proxy import build_proxy_app
 from monty.fleet.registry import Registry
@@ -24,6 +26,7 @@ from monty.fleet.supervisor import run_supervisor
 
 DEFAULT_CONFIG_PATH = "/etc/monty/monty.toml"
 FLEET_CREDENTIAL = "monty-fleet-token"
+HOOKS_CREDENTIAL = "monty-hooks-token"
 SHUTDOWN_GRACE_SECONDS = 10.0
 
 
@@ -34,9 +37,10 @@ class StartupError(Exception):
 @dataclass(frozen=True)
 class FleetSettings:
     config: FleetConfig
-    token: str
+    token: str = field(repr=False)
     cert_file: str
     key_file: str
+    hooks_token: str | None = field(default=None, repr=False)
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -50,6 +54,11 @@ def load_settings(argv: Sequence[str] | None = None) -> FleetSettings:
     try:
         config = load_config(arguments.config).fleet
         token = load_token(config.mcp_token_file, credential=FLEET_CREDENTIAL)
+        hooks_token = (
+            load_token(config.hooks.token_file, credential=HOOKS_CREDENTIAL)
+            if config.hooks.enabled
+            else None
+        )
     except (ConfigError, TokenError) as error:
         raise StartupError(str(error)) from error
     return FleetSettings(
@@ -57,6 +66,7 @@ def load_settings(argv: Sequence[str] | None = None) -> FleetSettings:
         token=token,
         cert_file=_required_file(config.cert_file, "cert_file", "certificate"),
         key_file=_required_file(config.key_file, "key_file", "key"),
+        hooks_token=hooks_token,
     )
 
 
@@ -140,6 +150,12 @@ async def serve(settings: FleetSettings) -> None:
 
         group.start_soon(stop_on_signal)
         group.start_soon(run_supervisor, registry, health, config)
+        if settings.hooks_token is not None:
+            events = EventService(
+                HookClient(config.hooks, settings.hooks_token),
+                RateLimiter(config.hooks.event_min_interval_seconds),
+            )
+            group.start_soon(events.run, registry, config.heartbeat_seconds)
         group.start_soon(run_servers)
 
 

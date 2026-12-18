@@ -11,6 +11,7 @@ import uvicorn
 from starlette.types import ASGIApp
 
 from monty.core.certs import generate_self_signed
+from monty.hw.server import GRACEFUL_SHUTDOWN_SECONDS
 
 TEST_TOKEN = "test-token-0123456789"
 
@@ -49,6 +50,7 @@ def serve_tls(
             log_level="warning",
             ssl_certfile=str(cert_path),
             ssl_keyfile=str(key_path),
+            timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
         )
     )
     thread = threading.Thread(target=server.run, daemon=True)

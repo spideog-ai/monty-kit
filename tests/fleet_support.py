@@ -92,6 +92,7 @@ class Worker:
     port: int = field(default_factory=free_port)
     stack: ExitStack | None = None
     log: RequestLog | None = None
+    hw_app: ASGIApp | None = None
 
     @property
     def cert(self) -> Path:
@@ -123,7 +124,7 @@ class Worker:
         mcp_app = server.streamable_http_app(
             json_response=True, stateless_http=True, host="127.0.0.1"
         )
-        guarded = BearerAuthMiddleware(
+        guarded = self.hw_app or BearerAuthMiddleware(
             ForgetRoute(mcp_app, self.unpaired_file), self.token, self.unpaired_file
         )
         self.log = RequestLog(Dripper(guarded, self))

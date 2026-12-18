@@ -2,11 +2,13 @@
 
 import ipaddress
 import math
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast, get_args
+from urllib.parse import urlsplit
 
 DEFAULT_MAX_ON_SECONDS = 60
 MAX_ON_SECONDS_CEILING = 3600
@@ -32,6 +34,13 @@ DEFAULT_HEARTBEAT_SECONDS = 30.0
 DEFAULT_OFFLINE_AFTER_SECONDS = 90.0
 DEFAULT_CALL_TIMEOUT_SECONDS = 30.0
 OFFLINE_REPORT_LIMIT_SECONDS = 120.0
+DEFAULT_DEBOUNCE_MS = 50
+MAX_DEBOUNCE_MS = 5000
+DEFAULT_HOOKS_URL = "http://127.0.0.1:18789/hooks/agent"
+DEFAULT_EVENT_MIN_INTERVAL_SECONDS = 5.0
+MAX_EVENT_MIN_INTERVAL_SECONDS = 3600.0
+EVENT_PIN_PATTERN = re.compile(r"[a-z0-9_-]{1,32}")
+WatchMode = Literal["rising", "falling", "both"]
 
 
 class ConfigError(ValueError):
@@ -50,6 +59,8 @@ class InputPin:
     pin: int
     name: str
     pull_up: bool
+    watch: WatchMode | None = None
+    debounce_ms: int = DEFAULT_DEBOUNCE_MS
 
 
 @dataclass(frozen=True)
@@ -76,6 +87,16 @@ class ServerConfig:
 
 
 @dataclass(frozen=True)
+class HooksConfig:
+    url: str = DEFAULT_HOOKS_URL
+    token_file: str | None = None
+    channel: str | None = None
+    to: str | None = None
+    event_min_interval_seconds: float = DEFAULT_EVENT_MIN_INTERVAL_SECONDS
+    enabled: bool = False
+
+
+@dataclass(frozen=True)
 class FleetConfig:
     host: str = DEFAULT_SERVER_HOST
     port: int = DEFAULT_FLEET_PORT
@@ -89,6 +110,7 @@ class FleetConfig:
     heartbeat_seconds: float = DEFAULT_HEARTBEAT_SECONDS
     offline_after_seconds: float = DEFAULT_OFFLINE_AFTER_SECONDS
     call_timeout_seconds: float = DEFAULT_CALL_TIMEOUT_SECONDS
+    hooks: HooksConfig = HooksConfig()
 
 
 @dataclass(frozen=True)
@@ -190,11 +212,46 @@ def _parse_output(pin: int, entry: Mapping[str, Any]) -> OutputPin:
 
 def _parse_input(pin: int, entry: Mapping[str, Any]) -> InputPin:
     where = f"hw.inputs.{pin}"
-    _reject_unknown(entry, {"name", "pull_up"}, where)
+    _reject_unknown(entry, {"name", "pull_up", "watch", "debounce_ms"}, where)
     pull_up = entry.get("pull_up", False)
     if not isinstance(pull_up, bool):
         raise ConfigError(f"{where}.pull_up must be true or false")
-    return InputPin(pin=pin, name=_parse_name(entry, where), pull_up=pull_up)
+    name = _parse_name(entry, where)
+    watch = _parse_watch(entry, where)
+    if watch is not None and EVENT_PIN_PATTERN.fullmatch(name) is None:
+        raise ConfigError(
+            f"{where}.name must match {EVENT_PIN_PATTERN.pattern} to be watched"
+        )
+    return InputPin(
+        pin=pin,
+        name=name,
+        pull_up=pull_up,
+        watch=watch,
+        debounce_ms=_parse_debounce(entry, where),
+    )
+
+
+def _parse_watch(entry: Mapping[str, Any], where: str) -> WatchMode | None:
+    if "watch" not in entry:
+        return None
+    value = entry["watch"]
+    modes = get_args(WatchMode)
+    if value not in modes:
+        raise ConfigError(f"{where}.watch must be one of {', '.join(modes)}")
+    return cast("WatchMode", value)
+
+
+def _parse_debounce(entry: Mapping[str, Any], where: str) -> int:
+    value = entry.get("debounce_ms", DEFAULT_DEBOUNCE_MS)
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not 0 <= value <= MAX_DEBOUNCE_MS
+    ):
+        raise ConfigError(
+            f"{where}.debounce_ms must be an integer from 0 to {MAX_DEBOUNCE_MS}"
+        )
+    return value
 
 
 def _parse_bme280(entry: Mapping[str, Any]) -> Bme280Config:
@@ -265,6 +322,7 @@ def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
             "heartbeat_seconds",
             "offline_after_seconds",
             "call_timeout_seconds",
+            "hooks",
         },
         where,
     )
@@ -301,7 +359,71 @@ def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
         heartbeat_seconds=heartbeat,
         offline_after_seconds=offline_after,
         call_timeout_seconds=call_timeout,
+        hooks=(
+            _parse_hooks(_table(entry["hooks"], f"{where}.hooks"))
+            if "hooks" in entry
+            else HooksConfig()
+        ),
     )
+
+
+def _parse_hooks(entry: Mapping[str, Any]) -> HooksConfig:
+    where = "fleet.hooks"
+    _reject_unknown(
+        entry,
+        {
+            "url",
+            "token_file",
+            "channel",
+            "to",
+            "event_min_interval_seconds",
+            "enabled",
+        },
+        where,
+    )
+    enabled = entry.get("enabled", False)
+    if not isinstance(enabled, bool):
+        raise ConfigError(f"{where}.enabled must be true or false")
+    interval = entry.get(
+        "event_min_interval_seconds", DEFAULT_EVENT_MIN_INTERVAL_SECONDS
+    )
+    if (
+        isinstance(interval, bool)
+        or not isinstance(interval, int | float)
+        or not math.isfinite(interval)
+        or not 0 <= interval <= MAX_EVENT_MIN_INTERVAL_SECONDS
+    ):
+        raise ConfigError(
+            f"{where}.event_min_interval_seconds must be from 0 to "
+            f"{MAX_EVENT_MIN_INTERVAL_SECONDS:g}"
+        )
+    return HooksConfig(
+        url=_parse_hooks_url(entry, where),
+        token_file=_optional_text(entry, "token_file", where),
+        channel=_optional_text(entry, "channel", where),
+        to=_optional_text(entry, "to", where),
+        event_min_interval_seconds=float(interval),
+        enabled=enabled,
+    )
+
+
+def _parse_hooks_url(entry: Mapping[str, Any], where: str) -> str:
+    url = _optional_text(entry, "url", where) or DEFAULT_HOOKS_URL
+    if not is_loopback_http_url(url):
+        raise ConfigError(f"{where}.url must be an http URL on a loopback host")
+    return url
+
+
+def is_loopback_http_url(url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+        _ = parts.port
+    except ValueError:
+        return False
+    if parts.scheme != "http" or not host or "@" in parts.netloc:
+        return False
+    return host == "localhost" or _is_loopback_address(host)
 
 
 def _parse_loopback_host(entry: Mapping[str, Any], where: str) -> str:

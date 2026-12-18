@@ -14,9 +14,12 @@ from monty.core.auth import BearerAuthMiddleware
 from monty.core.config import ConfigError, HwConfig, load_config
 from monty.core.tokens import TokenError, load_token
 from monty.hw.camera import Camera
+from monty.hw.events import EventBuffer, EventsRoute
+from monty.hw.gpio_backend import GpioBackend, GpiozeroBackend
 from monty.hw.tools import camera as camera_tools
 from monty.hw.tools import env, gpio, system
 from monty.hw.unpaired import ForgetRoute
+from monty.hw.watch import start_watchers
 
 DEFAULT_CONFIG_PATH = "/etc/monty/monty.toml"
 
@@ -26,12 +29,14 @@ class StartupError(Exception):
 
 
 def build_server(
-    hw_config: HwConfig | None = None, camera: Camera | None = None
+    hw_config: HwConfig | None = None,
+    camera: Camera | None = None,
+    backend: GpioBackend | None = None,
 ) -> MCPServer:
     server = MCPServer("monty-hw")
     system.register(server)
     config = hw_config or HwConfig()
-    gpio.register(server, config)
+    gpio.register(server, config, backend)
     if config.bme280 is not None:
         env.register(server, config.bme280)
     if config.camera is not None:
@@ -39,14 +44,21 @@ def build_server(
     return server
 
 
-def build_app(hw_config: HwConfig | None, token: str) -> ASGIApp:
-    server_config = (hw_config or HwConfig()).server
-    unpaired_file = Path(server_config.unpaired_file)
-    mcp_app = build_server(hw_config).streamable_http_app(
-        json_response=True, stateless_http=True, host=server_config.host
+def build_app(
+    hw_config: HwConfig | None, token: str, backend: GpioBackend | None = None
+) -> ASGIApp:
+    config = hw_config or HwConfig()
+    unpaired_file = Path(config.server.unpaired_file)
+    shared_backend = backend or GpiozeroBackend()
+    buffer = EventBuffer()
+    start_watchers(config.inputs, shared_backend, buffer)
+    mcp_app = build_server(config, backend=shared_backend).streamable_http_app(
+        json_response=True, stateless_http=True, host=config.server.host
     )
     return BearerAuthMiddleware(
-        ForgetRoute(mcp_app, unpaired_file), token, unpaired_file
+        EventsRoute(ForgetRoute(mcp_app, unpaired_file), buffer),
+        token,
+        unpaired_file,
     )
 
 
@@ -54,6 +66,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="monty-hw")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH)
     return parser.parse_args(argv)
+
+
+GRACEFUL_SHUTDOWN_SECONDS = 3
 
 
 def uvicorn_kwargs(argv: Sequence[str] | None = None) -> dict[str, Any]:
@@ -71,6 +86,7 @@ def uvicorn_kwargs(argv: Sequence[str] | None = None) -> dict[str, Any]:
         "port": hw_config.server.port,
         "ssl_certfile": certificate,
         "ssl_keyfile": key,
+        "timeout_graceful_shutdown": GRACEFUL_SHUTDOWN_SECONDS,
     }
 
 
