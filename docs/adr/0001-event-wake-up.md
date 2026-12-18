@@ -40,6 +40,21 @@ Rejected:
 - Option 3 needs the Gateway's admin token and a Node process for every event.
 - Option 4 adds delay and model cost for every poll.
 
+### Event transport
+
+The hub long-polls each paired worker. It adds no credential on the worker and no port on the hub, because it reuses the hub-to-worker direction: the pinned certificate plus the worker's token.
+
+- The worker serves `GET /events?after=<seq>&wait=<s>` as a plain HTTP route behind the existing auth middleware. It is not an MCP tool, so the proxy can never expose it to the agent.
+- Events sit in a ring buffer of the last 64. Each has `seq`, `id` (uuid4 hex), `kind` (`input_edge`), `pin` (the configured input name), `edge` (`rising` or `falling`, the electrical edge) and `at` (UTC ISO-8601).
+- Without `after`, the worker returns the current `seq` and no events, so a hub restart never replays old edges. With `after`, it returns newer events and waits up to `wait` (at most 25 s) when there are none. When `after` is older than the buffer it adds `dropped`.
+- The hub runs one task per paired worker and reconciles the set with the registry on each heartbeat. Each task backs off from 1 s, doubling to 30 s, on error and never touches worker health, which stays the heartbeat's job. Its cursor lives in memory.
+- The hub validates `kind`, `pin` (`^[a-z0-9_-]{1,32}$`), `edge`, `id` (32 lowercase hex characters) and `at` before use, and drops anything else with a log line. It sends at most one hook per worker and pin every `event_min_interval_seconds` (default 5).
+- Every reply carries `boot`, 32 random hex characters made when the worker process starts. The hub keeps `(boot, cursor)` per worker. The first poll replays nothing. When `boot` changes, the worker restarted and its sequence numbers began again, so the hub discards that page, sets the cursor to 0 and polls again with `after=0` and no wait. Edges that arrived before the hub noticed are delivered, and a reply without a valid `boot` counts as a failed poll.
+- The hub bounds what a worker can send. A reply body is capped at 64 KiB, and each poll has an overall deadline of `wait` plus 10 s, so a body dripped slowly cannot hold the task. A reply with more than 64 events counts as one dropped poll: the hub logs one line, sends no hooks and moves the cursor to `seq`.
+- A long poll ends when the client disconnects, and the worker sets a graceful shutdown timeout of 3 s, so an open connection delays a stop by at most 3 s.
+- Hook delivery retries 502, 503 and connection errors with the same backoff, up to three tries. A 429 honours a decimal `Retry-After` (capped at 60 s) and uses the backoff when the header is absent. Other statuses are dropped with a log line.
+- Hook delivery is configured in `[fleet.hooks]`: `url` (loopback `http` only), `token_file`, `channel`, `to`, `event_min_interval_seconds` and `enabled` (default false). With hooks disabled, no event tasks start.
+
 ## Consequences
 
 - The hooks endpoint and the Gateway stay on loopback. Nothing new is opened on the LAN.

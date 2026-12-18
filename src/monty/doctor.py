@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from monty.core.config import MontyConfig
+from monty.core.config import MontyConfig, is_loopback_http_url
 
 ENV_REFERENCE = re.compile(r"^(Bearer )?\$\{[A-Z][A-Z0-9_]*\}$")
 VARIABLE_REFERENCE = re.compile(r"^\$\{([A-Z][A-Z0-9_]*)\}$")
@@ -33,6 +33,7 @@ PRIVATE_FILE_SLUGS = (
     "hw-key",
     "hw-token",
     "active-codes",
+    "hooks-token",
 )
 REQUIRED_FILE_SLUGS = ("fleet-key", "mcp-token")
 OPENCLAW_CHECK_IDS = (
@@ -57,6 +58,7 @@ CHECK_IDS = (
     "tokens-equal",
     "fleet-mcp-host",
     "fleet-mcp-token-unset",
+    "fleet-hooks-url",
     "hw-output-max-on",
     *(f"file-mode-{slug}" for slug in PRIVATE_FILE_SLUGS),
     *(f"file-missing-{slug}" for slug in REQUIRED_FILE_SLUGS),
@@ -313,6 +315,14 @@ def config_findings(config: MontyConfig) -> list[Finding]:
                 "set it to a file holding the loopback bearer token",
             )
         )
+    if not is_loopback_http_url(fleet.hooks.url):
+        found.append(
+            Finding(
+                "fleet-hooks-url",
+                "[fleet.hooks] url is not an http URL on a loopback host",
+                'set it to "http://127.0.0.1:18789/hooks/agent"',
+            )
+        )
     for output in config.hw.outputs:
         if not output.max_on_seconds > 0:
             found.append(
@@ -339,6 +349,7 @@ def _private_files(config: MontyConfig) -> list[tuple[str, str, str | None]]:
             "active pairing code",
             str(Path(fleet.pairing_dir) / "active.json"),
         ),
+        ("hooks-token", "hooks token", fleet.hooks.token_file),
     ]
 
 

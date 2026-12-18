@@ -114,3 +114,34 @@ def test_the_loopback_app_is_behind_the_bearer_middleware(layout: Layout) -> Non
         service.new_health(layout.settings()),
     )
     assert isinstance(app, BearerAuthMiddleware)
+
+
+def test_hooks_are_off_by_default_and_load_no_hooks_token(layout: Layout) -> None:
+    assert layout.settings().hooks_token is None
+
+
+def test_disabled_hooks_ignore_a_missing_hooks_token_file(layout: Layout) -> None:
+    layout.write(extra='[fleet.hooks]\ntoken_file = "/nonexistent/hooks"\n')
+    assert layout.settings().hooks_token is None
+
+
+def test_enabled_hooks_load_their_own_token(layout: Layout, tmp_path: Path) -> None:
+    hooks_token = tmp_path / "hooks-token"
+    hooks_token.write_text("hooks-secret-0123456789\n")
+    layout.write(extra=f'[fleet.hooks]\nenabled = true\ntoken_file = "{hooks_token}"\n')
+    assert layout.settings().hooks_token == "hooks-secret-0123456789"
+
+
+def test_enabled_hooks_without_a_token_refuse_to_start(layout: Layout) -> None:
+    layout.write(extra="[fleet.hooks]\nenabled = true\n")
+    with pytest.raises(service.StartupError):
+        layout.settings()
+
+
+def test_the_settings_repr_hides_both_tokens(layout: Layout, tmp_path: Path) -> None:
+    hooks_token = tmp_path / "hooks-token"
+    hooks_token.write_text("hooks-secret-0123456789\n")
+    layout.write(extra=f'[fleet.hooks]\nenabled = true\ntoken_file = "{hooks_token}"\n')
+    text = repr(layout.settings())
+    assert TOKEN not in text
+    assert "hooks-secret-0123456789" not in text

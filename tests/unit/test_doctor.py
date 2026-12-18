@@ -12,6 +12,7 @@ import pytest
 from monty import cli, doctor
 from monty.core.config import (
     FleetConfig,
+    HooksConfig,
     HwConfig,
     MontyConfig,
     OutputPin,
@@ -29,6 +30,7 @@ PRIVATE_FILE_SLUGS = [
     "hw-key",
     "hw-token",
     "active-codes",
+    "hooks-token",
 ]
 REQUIRED_FILE_SLUGS = ["fleet-key", "mcp-token"]
 
@@ -88,6 +90,7 @@ def world(tmp_path: Path) -> World:
             mcp_token_file=str(tmp_path / "mcp-token"),
             registry_file=str(tmp_path / "registry"),
             pairing_dir=str(tmp_path / "pairing"),
+            hooks=HooksConfig(token_file=str(tmp_path / "hooks-token")),
         ),
     )
     (tmp_path / "pairing").mkdir()
@@ -131,6 +134,11 @@ def remove_private(slug: str) -> Callable[[World], None]:
         private_path(world, slug).unlink()
 
     return apply
+
+
+def public_hooks_url(world: World) -> None:
+    hooks = replace(world.config.fleet.hooks, url="http://hub.local:18789/hooks/agent")
+    world.set_fleet(hooks=hooks)
 
 
 def unset_token_file(world: World) -> None:
@@ -208,6 +216,7 @@ CASES: dict[str, Callable[[World], None]] = {
     "tokens-equal": set_hooks_to_gateway_value,
     "fleet-mcp-host": public_mcp_host,
     "fleet-mcp-token-unset": unset_token_file,
+    "fleet-hooks-url": public_hooks_url,
     "hw-output-max-on": unbounded_output,
     **{f"file-mode-{slug}": chmod_private(slug, 0o644) for slug in PRIVATE_FILE_SLUGS},
     **{f"file-missing-{slug}": remove_private(slug) for slug in REQUIRED_FILE_SLUGS},
@@ -230,7 +239,9 @@ def test_each_unsafe_setting_fires_only_its_own_check(
     assert {finding.id for finding in world.run()} == {check_id}
 
 
-@pytest.mark.parametrize("slug", ["registry", "hw-key", "hw-token", "active-codes"])
+@pytest.mark.parametrize(
+    "slug", ["registry", "hw-key", "hw-token", "active-codes", "hooks-token"]
+)
 def test_a_missing_optional_private_file_is_not_a_finding(
     world: World, slug: str
 ) -> None:

@@ -1,5 +1,6 @@
 """Typed adapter over gpiozero for digital outputs and inputs."""
 
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from gpiozero import (  # pyright: ignore[reportMissingTypeStubs]
@@ -18,11 +19,18 @@ class OutputLine(Protocol):
 class InputLine(Protocol):
     @property
     def is_active(self) -> bool: ...
+    def watch(
+        self,
+        on_rising: Callable[[], None] | None,
+        on_falling: Callable[[], None] | None,
+    ) -> None: ...
 
 
 class GpioBackend(Protocol):
     def output_line(self, pin: int) -> OutputLine: ...
-    def input_line(self, pin: int, pull_up: bool) -> InputLine: ...
+    def input_line(
+        self, pin: int, pull_up: bool, debounce_ms: int = 0
+    ) -> InputLine: ...
 
 
 class _Output:
@@ -41,12 +49,26 @@ class _Output:
 
 
 class _Input:
-    def __init__(self, device: Any) -> None:
+    def __init__(self, device: Any, pull_up: bool) -> None:
         self._device = device
+        self._pull_up = pull_up
 
     @property
     def is_active(self) -> bool:
         return bool(self._device.is_active)
+
+    def watch(
+        self,
+        on_rising: Callable[[], None] | None,
+        on_falling: Callable[[], None] | None,
+    ) -> None:
+        on_active, on_inactive = (
+            (on_falling, on_rising) if self._pull_up else (on_rising, on_falling)
+        )
+        if on_active is not None:
+            self._device.when_activated = on_active
+        if on_inactive is not None:
+            self._device.when_deactivated = on_inactive
 
 
 class GpiozeroBackend:
@@ -61,10 +83,13 @@ class GpiozeroBackend:
             self._outputs[pin] = _Output(device)
         return self._outputs[pin]
 
-    def input_line(self, pin: int, pull_up: bool) -> InputLine:
+    def input_line(self, pin: int, pull_up: bool, debounce_ms: int = 0) -> InputLine:
         if pin not in self._inputs:
             device = DigitalInputDevice(
-                pin, pull_up=pull_up, pin_factory=self._pin_factory
+                pin,
+                pull_up=pull_up,
+                bounce_time=debounce_ms / 1000 if debounce_ms else None,
+                pin_factory=self._pin_factory,
             )
-            self._inputs[pin] = _Input(device)
+            self._inputs[pin] = _Input(device, pull_up)
         return self._inputs[pin]

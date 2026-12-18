@@ -57,6 +57,7 @@ def test_kwargs_carry_tls_files_host_and_port(layout: Layout) -> None:
     assert kwargs["port"] == 8765
     assert kwargs["ssl_certfile"] == str(layout.cert)
     assert kwargs["ssl_keyfile"] == str(layout.key)
+    assert kwargs["timeout_graceful_shutdown"] == server.GRACEFUL_SHUTDOWN_SECONDS
     assert isinstance(kwargs["app"], BearerAuthMiddleware)
 
 
