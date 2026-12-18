@@ -18,19 +18,21 @@ def generate_token() -> str:
 
 
 def load_token(
-    token_file: str | Path | None, environ: Mapping[str, str] | None = None
+    token_file: str | Path | None,
+    environ: Mapping[str, str] | None = None,
+    credential: str = CREDENTIAL_NAME,
 ) -> str:
-    """Read the token from the systemd credential, else from token_file."""
+    """Read the token from the named systemd credential, else from token_file."""
     environment = os.environ if environ is None else environ
     credentials_directory = environment.get("CREDENTIALS_DIRECTORY")
     if credentials_directory:
-        credential = Path(credentials_directory) / CREDENTIAL_NAME
-        if credential.exists():
-            return _read(credential)
+        credential_path = Path(credentials_directory) / credential
+        if credential_path.exists():
+            return _read(credential_path)
     if token_file is None:
         raise TokenError(
-            "no token configured: provide the monty-hw-token credential "
-            "or set [hw.server] token_file"
+            f"no token configured: provide the {credential} credential "
+            "or set token_file"
         )
     return _read(Path(token_file))
 

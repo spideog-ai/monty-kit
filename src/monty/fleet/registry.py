@@ -71,6 +71,16 @@ class Registry:
     def remove(self, token: str) -> None:
         self._save(tuple(item for item in self.records() if item.token != token))
 
+    def drop_revoking(self, name: str) -> tuple[WorkerRecord, ...]:
+        dropped = tuple(
+            record
+            for record in self.records()
+            if record.name == name and record.state == "revoking"
+        )
+        if dropped:
+            self._save(tuple(item for item in self.records() if item not in dropped))
+        return dropped
+
     def _transition(self, name: str, source: State, target: State) -> None:
         live = self.live(name)
         if live is None:
