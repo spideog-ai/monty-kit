@@ -1,15 +1,16 @@
+import base64
 from pathlib import Path
 
 import pytest
 
-from monty.core.tokens import TokenError, load_token, new_token
+from monty.core.tokens import TokenError, generate_token, load_token
 
 
-def test_new_token_is_urlsafe_and_long() -> None:
-    token = new_token()
+def test_generate_token_is_urlsafe_and_long() -> None:
+    token = generate_token()
     assert len(token) >= 43
     assert token == token.strip()
-    assert new_token() != token
+    assert generate_token() != token
 
 
 def test_credentials_directory_wins_over_token_file(tmp_path: Path) -> None:
@@ -68,3 +69,7 @@ def test_credentials_directory_without_the_file_falls_back(tmp_path: Path) -> No
     fallback.write_text("from-file")
     token = load_token(fallback, {"CREDENTIALS_DIRECTORY": str(credentials)})
     assert token == "from-file"
+
+
+def test_generate_token_carries_32_bytes_of_entropy() -> None:
+    assert len(base64.urlsafe_b64decode(generate_token() + "=")) == 32

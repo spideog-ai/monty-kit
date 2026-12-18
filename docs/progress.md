@@ -7,6 +7,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M0.1 Identity guard, agent rules, implementation plan, public plan | Done | pushed to main | Identity scan clean; hook cases checked by Cass |
 | M0.2 Python skeleton and CI | Done | [#2](https://github.com/spideog-ai/monty-kit/pull/2) | Cass PASS: `uv run pytest` 1 passed; ruff and pyright strict clean; lockfile checked; CI green on ubuntu-24.04-arm |
 | M0.3 Order parts | Maintainer | | |
+| M1.1 OpenClaw hub config, pinned version | Built, in PR #3 | | |
 | M1.2 monty-hw stub with `ping` over Streamable HTTP | Built, in overnight PR | | |
 | M2.1 system tools (no parts needed) | Built, in overnight PR | | |
 | M2.2 pin allowlist and maximum on-time | Built, in overnight PR | | |
@@ -14,6 +15,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M2.4 read_env for the BME280 over smbus2 | Built, in overnight PR | | |
 | M2.5 take_photo with picamera2, EXIF stripped | Built, in overnight PR | | |
 | M2.6 token auth and TLS; contract and security suites in CI | Built, in overnight PR | | |
+| M3.1 core: certificate pinning and token generation | Built, in PR #3 | | |
 
 ## Gates
 
