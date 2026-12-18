@@ -35,9 +35,12 @@ def free_port() -> int:
 
 
 @contextmanager
-def serve_tls(app: ASGIApp, cert_path: Path, key_path: Path) -> Iterator[RunningServer]:
-    generate_self_signed(cert_path, key_path, "127.0.0.1")
-    port = free_port()
+def serve_tls(
+    app: ASGIApp, cert_path: Path, key_path: Path, port: int | None = None
+) -> Iterator[RunningServer]:
+    if not cert_path.exists():
+        generate_self_signed(cert_path, key_path, "127.0.0.1")
+    port = port or free_port()
     server = uvicorn.Server(
         uvicorn.Config(
             app,

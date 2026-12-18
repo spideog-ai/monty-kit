@@ -16,6 +16,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M2.5 take_photo with picamera2, EXIF stripped | Built, in overnight PR | | |
 | M2.6 token auth and TLS; contract and security suites in CI | Built, in overnight PR | | |
 | M3.1 core: certificate pinning and token generation | Built, in PR #3 | | |
+| M3.2 pairing: code, hub /pair, worker join, revoke, CLI | Built, in PR #3 | | |
 
 ## Gates
 
