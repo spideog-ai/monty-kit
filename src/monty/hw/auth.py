@@ -1,6 +1,7 @@
 """Bearer token authentication for the worker's ASGI app."""
 
 import hmac
+from pathlib import Path
 
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -9,17 +10,20 @@ BEARER_SCHEME = "bearer"
 
 
 class BearerAuthMiddleware:
-    def __init__(self, app: ASGIApp, token: str) -> None:
+    def __init__(
+        self, app: ASGIApp, token: str, unpaired_file: Path | None = None
+    ) -> None:
         if not token:
             raise ValueError("token must not be empty")
         self._app = app
         self._token = token.encode("utf-8")
+        self._unpaired_file = unpaired_file
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
             await self._app(scope, receive, send)
             return
-        if scope["type"] == "http" and self._authorized(scope):
+        if scope["type"] == "http" and not self._unpaired() and self._authorized(scope):
             await self._app(scope, receive, send)
             return
         if scope["type"] == "http":
@@ -29,6 +33,9 @@ class BearerAuthMiddleware:
             await response(scope, receive, send)
             return
         await send({"type": "websocket.close", "code": 1008})
+
+    def _unpaired(self) -> bool:
+        return self._unpaired_file is not None and self._unpaired_file.exists()
 
     def _authorized(self, scope: Scope) -> bool:
         presented = _bearer_token(scope)

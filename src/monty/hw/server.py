@@ -16,6 +16,7 @@ from monty.hw.auth import BearerAuthMiddleware
 from monty.hw.camera import Camera
 from monty.hw.tools import camera as camera_tools
 from monty.hw.tools import env, gpio, system
+from monty.hw.unpaired import ForgetRoute
 
 DEFAULT_CONFIG_PATH = "/etc/monty/monty.toml"
 
@@ -39,11 +40,14 @@ def build_server(
 
 
 def build_app(hw_config: HwConfig | None, token: str) -> ASGIApp:
-    host = (hw_config or HwConfig()).server.host
+    server_config = (hw_config or HwConfig()).server
+    unpaired_file = Path(server_config.unpaired_file)
     mcp_app = build_server(hw_config).streamable_http_app(
-        json_response=True, stateless_http=True, host=host
+        json_response=True, stateless_http=True, host=server_config.host
     )
-    return BearerAuthMiddleware(mcp_app, token)
+    return BearerAuthMiddleware(
+        ForgetRoute(mcp_app, unpaired_file), token, unpaired_file
+    )
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:

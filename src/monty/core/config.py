@@ -19,6 +19,11 @@ DEFAULT_CAMERA_HEIGHT = 720
 MAX_CAMERA_DIMENSION = 8192
 DEFAULT_SERVER_HOST = "0.0.0.0"
 DEFAULT_SERVER_PORT = 8765
+DEFAULT_FLEET_PORT = 8767
+DEFAULT_UNPAIRED_FILE = "/var/lib/monty/unpaired"
+DEFAULT_HUB_FP_FILE = "/var/lib/monty/hub_fp"
+DEFAULT_PAIRING_DIR = "/var/lib/monty/pairing"
+DEFAULT_REGISTRY_FILE = "/var/lib/monty/fleet/workers.json"
 MAX_PORT = 65535
 
 
@@ -59,6 +64,18 @@ class ServerConfig:
     cert_file: str | None = None
     key_file: str | None = None
     token_file: str | None = None
+    hub_fp_file: str = DEFAULT_HUB_FP_FILE
+    unpaired_file: str = DEFAULT_UNPAIRED_FILE
+
+
+@dataclass(frozen=True)
+class FleetConfig:
+    host: str = DEFAULT_SERVER_HOST
+    port: int = DEFAULT_FLEET_PORT
+    cert_file: str | None = None
+    key_file: str | None = None
+    pairing_dir: str = DEFAULT_PAIRING_DIR
+    registry_file: str = DEFAULT_REGISTRY_FILE
 
 
 @dataclass(frozen=True)
@@ -73,6 +90,7 @@ class HwConfig:
 @dataclass(frozen=True)
 class MontyConfig:
     hw: HwConfig = HwConfig()
+    fleet: FleetConfig = FleetConfig()
 
 
 def load_config(path: str | Path) -> MontyConfig:
@@ -89,10 +107,14 @@ def load_config(path: str | Path) -> MontyConfig:
 
 
 def _parse_root(document: Mapping[str, Any]) -> MontyConfig:
-    _reject_unknown(document, {"hw"}, "config")
-    if "hw" not in document:
-        return MontyConfig()
-    return MontyConfig(hw=_parse_hw(_table(document["hw"], "hw")))
+    _reject_unknown(document, {"hw", "fleet"}, "config")
+    hw = _parse_hw(_table(document["hw"], "hw")) if "hw" in document else HwConfig()
+    fleet = (
+        _parse_fleet(_table(document["fleet"], "fleet"))
+        if "fleet" in document
+        else FleetConfig()
+    )
+    return MontyConfig(hw=hw, fleet=fleet)
 
 
 def _parse_hw(table: Mapping[str, Any]) -> HwConfig:
@@ -189,18 +211,53 @@ def _parse_camera(entry: Mapping[str, Any]) -> CameraConfig:
 def _parse_server(entry: Mapping[str, Any]) -> ServerConfig:
     where = "hw.server"
     _reject_unknown(
-        entry, {"host", "port", "cert_file", "key_file", "token_file"}, where
+        entry,
+        {
+            "host",
+            "port",
+            "cert_file",
+            "key_file",
+            "token_file",
+            "hub_fp_file",
+            "unpaired_file",
+        },
+        where,
     )
-    port = entry.get("port", DEFAULT_SERVER_PORT)
-    if isinstance(port, bool) or not isinstance(port, int) or not 0 < port <= MAX_PORT:
-        raise ConfigError(f"{where}.port must be an integer from 1 to {MAX_PORT}")
     return ServerConfig(
         host=_optional_text(entry, "host", where) or DEFAULT_SERVER_HOST,
-        port=port,
+        port=_parse_port(entry, DEFAULT_SERVER_PORT, where),
         cert_file=_optional_text(entry, "cert_file", where),
         key_file=_optional_text(entry, "key_file", where),
         token_file=_optional_text(entry, "token_file", where),
+        hub_fp_file=_optional_text(entry, "hub_fp_file", where) or DEFAULT_HUB_FP_FILE,
+        unpaired_file=_optional_text(entry, "unpaired_file", where)
+        or DEFAULT_UNPAIRED_FILE,
     )
+
+
+def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
+    where = "fleet"
+    _reject_unknown(
+        entry,
+        {"host", "port", "cert_file", "key_file", "pairing_dir", "registry_file"},
+        where,
+    )
+    return FleetConfig(
+        host=_optional_text(entry, "host", where) or DEFAULT_SERVER_HOST,
+        port=_parse_port(entry, DEFAULT_FLEET_PORT, where),
+        cert_file=_optional_text(entry, "cert_file", where),
+        key_file=_optional_text(entry, "key_file", where),
+        pairing_dir=_optional_text(entry, "pairing_dir", where) or DEFAULT_PAIRING_DIR,
+        registry_file=_optional_text(entry, "registry_file", where)
+        or DEFAULT_REGISTRY_FILE,
+    )
+
+
+def _parse_port(entry: Mapping[str, Any], default: int, where: str) -> int:
+    port = entry.get("port", default)
+    if isinstance(port, bool) or not isinstance(port, int) or not 0 < port <= MAX_PORT:
+        raise ConfigError(f"{where}.port must be an integer from 1 to {MAX_PORT}")
+    return port
 
 
 def _optional_text(entry: Mapping[str, Any], key: str, where: str) -> str | None:
