@@ -144,7 +144,7 @@ async def test_an_edge_on_worker_a_switches_an_output_on_worker_b(
     finally:
         worker_a.stop()
         worker_b.stop()
-    assert time.monotonic() - started < 9
+    assert time.monotonic() - started < 5
     (request,) = gateway.received
     assert request["path"] == "/hooks/agent"
     headers = request["headers"]

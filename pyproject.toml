@@ -11,8 +11,10 @@ requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = [
+    "anyio==4.16.0",
     "cryptography==51.0.1",
     "gpiozero==2.0.1.post3",
+    "httpcore2==2.18.1",
     "httpx2==2.18.1",
     "mcp==2.3.0",
     "smbus2==0.6.1",
@@ -33,7 +35,6 @@ dev = [
     "ruff==0.17.8",
     "pyright[nodejs]==1.1.414",
     "pytest==9.2.0",
-    "anyio==4.16.0",
     "pillow==13.0.0",
 ]
 
