@@ -1,0 +1,115 @@
+{
+  "update": {
+    "channel": "stable",
+    "checkOnStart": false,
+    "auto": {
+      "enabled": false
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": {
+      "mode": "token",
+      "token": "${OPENCLAW_GATEWAY_TOKEN}"
+    },
+    "controlUi": {
+      "experimental": {
+        "templates": false,
+        "customPlugins": false
+      }
+    }
+  },
+  "hooks": {
+    "enabled": true,
+    "path": "/hooks",
+    "token": "${MONTY_HOOKS_TOKEN}",
+    "allowedAgentIds": [
+      "main"
+    ],
+    "allowRequestSessionKey": false
+  },
+  "mcp": {
+    "servers": {
+      "monty-fleet": {
+        "enabled": true,
+        "url": "http://127.0.0.1:8766/mcp",
+        "transport": "streamable-http",
+        "headers": {
+          "Authorization": "Bearer ${MONTY_FLEET_TOKEN}"
+        }
+      }
+    }
+  },
+  "tools": {
+    "exec": {
+      "mode": "allowlist",
+      "safeBins": []
+    }
+  },
+  "skills": {
+    "allowBundled": [],
+    "install": {
+      "allowUploadedArchives": false
+    }
+  },
+  "secrets": {
+    "providers": {
+      "default": {
+        "source": "env"
+      }
+    }
+  },
+  "models": {
+    "providers": {
+      "openrouter": {
+        "baseUrl": "https://openrouter.ai/api/v1",
+        "apiKey": {
+          "source": "env",
+          "provider": "default",
+          "id": "OPENROUTER_API_KEY"
+        },
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "openai/gpt-oss-120b",
+            "name": "gpt-oss-120b",
+            "input": [
+              "text"
+            ]
+          },
+          {
+            "id": "google/gemma-4-26b-a4b-it",
+            "name": "gemma-4-26b-a4b-it",
+            "input": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "mistralai/mistral-small-3.2-24b-instruct",
+            "name": "mistral-small-3.2-24b-instruct",
+            "input": [
+              "text",
+              "image"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "openrouter/openai/gpt-oss-120b"
+      },
+      "imageModel": {
+        "primary": "openrouter/google/gemma-4-26b-a4b-it",
+        "fallbacks": [
+          "openrouter/mistralai/mistral-small-3.2-24b-instruct"
+        ]
+      }
+    }
+  }
+}
