@@ -5,6 +5,7 @@ import pytest
 from monty.core.config import (
     DEFAULT_MAX_ON_SECONDS,
     MAX_ON_SECONDS_CEILING,
+    Bme280Config,
     ConfigError,
     HwConfig,
     InputPin,
@@ -226,3 +227,51 @@ def test_frozen() -> None:
         pin.pin = 2  # pyright: ignore[reportAttributeAccessIssue]
     with pytest.raises(AttributeError):
         MontyConfig().hw = HwConfig()  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_bme280_defaults_to_absent(tmp_path: Path) -> None:
+    assert load(tmp_path, "[hw]\n").hw.bme280 is None
+
+
+def test_bme280_parses_bus_and_address(tmp_path: Path) -> None:
+    config = load(tmp_path, "[hw.bme280]\nbus = 3\naddress = 0x77\n")
+    assert config.hw.bme280 == Bme280Config(bus=3, address=0x77)
+
+
+def test_bme280_table_alone_uses_defaults(tmp_path: Path) -> None:
+    config = load(tmp_path, "[hw.bme280]\n")
+    assert config.hw.bme280 == Bme280Config(bus=1, address=0x76)
+
+
+@pytest.mark.parametrize("address", [118, 119])
+def test_bme280_accepts_both_addresses(tmp_path: Path, address: int) -> None:
+    config = load(tmp_path, f"[hw.bme280]\naddress = {address}\n")
+    assert config.hw.bme280 == Bme280Config(bus=1, address=address)
+
+
+@pytest.mark.parametrize("address", ["0x75", "0x78", "0", "-118", "0x1000"])
+def test_bme280_address_limited_to_two_values(tmp_path: Path, address: str) -> None:
+    with pytest.raises(ConfigError, match="address"):
+        load(tmp_path, f"[hw.bme280]\naddress = {address}\n")
+
+
+@pytest.mark.parametrize("value", ['"0x76"', "true", "118.0", "[118]"])
+def test_bme280_address_wrong_type(tmp_path: Path, value: str) -> None:
+    with pytest.raises(ConfigError, match="address"):
+        load(tmp_path, f"[hw.bme280]\naddress = {value}\n")
+
+
+@pytest.mark.parametrize("value", ['"1"', "true", "1.0", "-1", "[1]"])
+def test_bme280_bus_rejected(tmp_path: Path, value: str) -> None:
+    with pytest.raises(ConfigError, match="bus"):
+        load(tmp_path, f"[hw.bme280]\nbus = {value}\n")
+
+
+def test_bme280_unknown_key_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="unknown key 'speed'"):
+        load(tmp_path, "[hw.bme280]\nspeed = 1\n")
+
+
+def test_bme280_must_be_a_table(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match=r"hw\.bme280"):
+        load(tmp_path, "[hw]\nbme280 = 1\n")

@@ -11,6 +11,9 @@ DEFAULT_MAX_ON_SECONDS = 60
 MAX_ON_SECONDS_CEILING = 3600
 FIRST_PIN = 0
 LAST_PIN = 27
+DEFAULT_I2C_BUS = 1
+DEFAULT_BME280_ADDRESS = 0x76
+BME280_ADDRESSES = (0x76, 0x77)
 
 
 class ConfigError(ValueError):
@@ -32,9 +35,16 @@ class InputPin:
 
 
 @dataclass(frozen=True)
+class Bme280Config:
+    bus: int = DEFAULT_I2C_BUS
+    address: int = DEFAULT_BME280_ADDRESS
+
+
+@dataclass(frozen=True)
 class HwConfig:
     outputs: tuple[OutputPin, ...] = ()
     inputs: tuple[InputPin, ...] = ()
+    bme280: Bme280Config | None = None
 
 
 @dataclass(frozen=True)
@@ -63,7 +73,7 @@ def _parse_root(document: Mapping[str, Any]) -> MontyConfig:
 
 
 def _parse_hw(table: Mapping[str, Any]) -> HwConfig:
-    _reject_unknown(table, {"outputs", "inputs"}, "hw")
+    _reject_unknown(table, {"outputs", "inputs", "bme280"}, "hw")
     outputs = tuple(
         _parse_output(pin, entry)
         for pin, entry in _pin_entries(table.get("outputs", {}), "hw.outputs")
@@ -73,7 +83,12 @@ def _parse_hw(table: Mapping[str, Any]) -> HwConfig:
         for pin, entry in _pin_entries(table.get("inputs", {}), "hw.inputs")
     )
     _check_unique(outputs, inputs)
-    return HwConfig(outputs=outputs, inputs=inputs)
+    bme280 = (
+        _parse_bme280(_table(table["bme280"], "hw.bme280"))
+        if "bme280" in table
+        else None
+    )
+    return HwConfig(outputs=outputs, inputs=inputs, bme280=bme280)
 
 
 def _pin_entries(value: Any, where: str) -> list[tuple[int, Mapping[str, Any]]]:
@@ -110,6 +125,21 @@ def _parse_input(pin: int, entry: Mapping[str, Any]) -> InputPin:
     if not isinstance(pull_up, bool):
         raise ConfigError(f"{where}.pull_up must be true or false")
     return InputPin(pin=pin, name=_parse_name(entry, where), pull_up=pull_up)
+
+
+def _parse_bme280(entry: Mapping[str, Any]) -> Bme280Config:
+    where = "hw.bme280"
+    _reject_unknown(entry, {"bus", "address"}, where)
+    bus = entry.get("bus", DEFAULT_I2C_BUS)
+    if isinstance(bus, bool) or not isinstance(bus, int) or bus < 0:
+        raise ConfigError(f"{where}.bus must be a non-negative integer")
+    address = entry.get("address", DEFAULT_BME280_ADDRESS)
+    if isinstance(address, bool) or not isinstance(address, int):
+        raise ConfigError(f"{where}.address must be an integer")
+    if address not in BME280_ADDRESSES:
+        allowed = " or ".join(f"{value:#04x}" for value in BME280_ADDRESSES)
+        raise ConfigError(f"{where}.address must be {allowed}")
+    return Bme280Config(bus=bus, address=address)
 
 
 def _parse_name(entry: Mapping[str, Any], where: str) -> str:
