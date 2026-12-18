@@ -6,80 +6,14 @@ from typing import Any
 
 import pytest
 
+from monty.doctor import violations
+
 OPENCLAW_DIR = Path(__file__).resolve().parents[2] / "hub" / "openclaw"
 CONFIG_NAMES = ["openclaw.json", "openclaw.scaleway.json"]
-ENV_REFERENCE = re.compile(r"^(Bearer )?\$\{[A-Z][A-Z0-9_]*\}$")
-SECRET_KEY_NAMES = {"token", "apikey", "password", "authorization"}
-SECRET_SHAPES = [
-    re.compile(r"sk-[A-Za-z0-9_-]{8,}"),
-    re.compile(r"gsk_[A-Za-z0-9]{8,}"),
-    re.compile(r"(?i)bearer\s+(?!\$\{)\S{8,}"),
-    re.compile(r"[A-Fa-f0-9]{32,}"),
-    re.compile(r"[A-Za-z0-9+/_-]{40,}={0,2}"),
-]
 
 
 def load(name: str) -> dict[str, Any]:
     return json.loads((OPENCLAW_DIR / name).read_text())
-
-
-def string_leaves(node: Any, path: str = ""):
-    if isinstance(node, dict):
-        for key, value in node.items():
-            yield from string_leaves(value, f"{path}.{key}")
-    elif isinstance(node, list):
-        for index, value in enumerate(node):
-            yield from string_leaves(value, f"{path}[{index}]")
-    elif isinstance(node, str):
-        yield path, node
-
-
-def literal_secret_paths(config: dict[str, Any]) -> list[str]:
-    offenders = []
-    for path, value in string_leaves(config):
-        key = path.rsplit(".", 1)[-1].lower()
-        if ENV_REFERENCE.match(value):
-            continue
-        if key in SECRET_KEY_NAMES or any(
-            shape.search(value) for shape in SECRET_SHAPES
-        ):
-            offenders.append(path)
-    return offenders
-
-
-def violations(config: dict[str, Any]) -> list[str]:
-    found = []
-    if config["update"]["auto"]["enabled"] is not False:
-        found.append("auto-update on")
-    if config["update"]["checkOnStart"] is not False:
-        found.append("update check on start")
-    if config["tools"]["exec"] != {"mode": "allowlist", "safeBins": []}:
-        found.append("exec is not an empty allowlist")
-    if config["skills"]["allowBundled"] != []:
-        found.append("bundled skills allowed")
-    if config["skills"]["install"]["allowUploadedArchives"] is not False:
-        found.append("uploaded skill archives allowed")
-    if config["gateway"]["controlUi"]["experimental"] != {
-        "templates": False,
-        "customPlugins": False,
-    }:
-        found.append("ClawHub templates or custom plugins on")
-    if config["gateway"]["bind"] != "loopback":
-        found.append("gateway not on loopback")
-    hooks = config["hooks"]
-    if hooks["enabled"] is not True or hooks["allowRequestSessionKey"] is not False:
-        found.append("hooks policy")
-    if hooks["allowedAgentIds"] != ["main"]:
-        found.append("hooks agent allowlist")
-    fleet = config["mcp"]["servers"]["monty-fleet"]
-    if (
-        fleet["enabled"] is not True
-        or fleet["url"] != "http://127.0.0.1:8766/mcp"
-        or fleet["transport"] != "streamable-http"
-    ):
-        found.append("monty-fleet endpoint")
-    found.extend(f"literal secret at {path}" for path in literal_secret_paths(config))
-    return found
 
 
 @pytest.fixture(params=CONFIG_NAMES)
@@ -142,6 +76,14 @@ def test_every_secret_field_is_a_reference(config: dict[str, Any]) -> None:
         ),
         (
             lambda c: c["hooks"].update(token="a1b2c3d4e5f60718293a4b5c6d7e8f90"),
+            "literal secret at .hooks.token",
+        ),
+        (
+            lambda c: c["hooks"].update(token="short"),
+            "literal secret at .hooks.token",
+        ),
+        (
+            lambda c: c["hooks"].update(token="x${MONTY_HOOKS_TOKEN}y"),
             "literal secret at .hooks.token",
         ),
         (
