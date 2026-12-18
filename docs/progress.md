@@ -9,6 +9,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M0.3 Order parts | Maintainer | | |
 | M1.2 monty-hw stub with `ping` over Streamable HTTP | Built, in overnight PR | | |
 | M2.1 system tools (no parts needed) | Built, in overnight PR | | |
+| M2.2 pin allowlist and maximum on-time | Built, in overnight PR | | |
 
 ## Gates
 
