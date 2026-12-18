@@ -13,6 +13,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M2.3 GPIO tools on gpiozero | Built, in overnight PR | | |
 | M2.4 read_env for the BME280 over smbus2 | Built, in overnight PR | | |
 | M2.5 take_photo with picamera2, EXIF stripped | Built, in overnight PR | | |
+| M2.6 token auth and TLS; contract and security suites in CI | Built, in overnight PR | | |
 
 ## Gates
 

@@ -11,6 +11,7 @@ requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = [
+    "cryptography==51.0.1",
     "gpiozero==2.0.1.post3",
     "mcp==2.3.0",
     "smbus2==0.6.1",
@@ -31,6 +32,7 @@ dev = [
     "pytest==9.2.0",
     "anyio==4.16.0",
     "pillow==13.0.0",
+    "httpx2==2.18.1",
 ]
 
 [tool.ruff]
@@ -43,6 +45,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [tool.pyright]
 include = ["src", "tests"]
 pythonVersion = "3.13"
+extraPaths = ["tests"]
 strict = ["src/monty"]
 venvPath = "."
 venv = ".venv"
