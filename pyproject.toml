@@ -11,6 +11,7 @@ requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = [
+    "gpiozero==2.0.1.post3",
     "mcp==2.3.0",
     "starlette==1.10.0",
     "uvicorn==0.58.0",
