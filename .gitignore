@@ -1,3 +1,2 @@
 .env
 docs/private/**
-scripts/identity-guard.sh

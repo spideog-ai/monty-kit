@@ -8,7 +8,7 @@ Status lives in [progress.md](progress.md). This file changes only when the plan
 
 These rules come first because breaking them cannot be undone.
 
-1. **Identity.** monty-kit is published under the pseudonym **spideog**. Never write the maintainer's real name, personal email address or personal accounts into a tracked file, commit, commit message, branch name, PR, issue, log or screenshot. Commits are authored as `spideog <370510145+spideog-ai@users.noreply.github.com>`, with `TZ=UTC`. `gh` must be logged in as `spideog-ai`. The deny-list is in `docs/private/redaction-terms.txt`, which is never committed. `scripts/identity-guard.sh` enforces it in the git hooks, and `scripts/identity-guard.sh full` runs before every ship. [AGENTS.md](../AGENTS.md) holds the full rule.
+1. **Identity.** Commit only as **spideog**. Never write a personal name, personal email address or personal accounts into a tracked file, commit, commit message, branch name, PR, issue, log or screenshot. Commits are authored as `spideog <370510145+spideog-ai@users.noreply.github.com>`, with `TZ=UTC`. `gh` must be logged in as `spideog-ai`. The deny-list is in `docs/private/redaction-terms.txt`, which is never committed. A private identity guard next to it runs on every commit, and `docs/private/identity-guard.sh full` runs before every ship. [AGENTS.md](../AGENTS.md) holds the full rule.
 2. **`docs/private/` never leaves the machine.** It holds the maintainer's working plan, the checkpoint and agent briefs. It is gitignored. Public docs are written from it and redacted.
 3. **No hostnames, Wi-Fi names, IP addresses or Tailscale names** in code, tests, fixtures, logs or screenshots. Use `hub.local`, `worker-1.local` and documentation ranges (`192.0.2.0/24`).
 4. **Real hardware is the maintainer's job.** Agents write the code, tests and gate checklists. The maintainer flashes cards, wires parts and runs the gates.
@@ -35,7 +35,7 @@ The maintainer is not an agent. Timothy parks and asks the maintainer whenever a
 3. Bram builds from the brief on branch `m<milestone>/<batch>-<slug>`.
 4. Cass checks Bram's proof against the brief's *done when*. A FAIL goes back to Bram once. A second FAIL stops the batch: Timothy writes down what happened and asks the maintainer.
 5. Sid simplifies large diffs. Cass checks again afterwards.
-6. Timothy updates `progress.md` on the branch, runs `scripts/identity-guard.sh full`, and ships with `/gstack-ship`, which opens one PR per batch.
+6. Timothy updates `progress.md` on the branch, runs `docs/private/identity-guard.sh full`, and ships with `/gstack-ship`, which opens one PR per batch.
 7. The maintainer reviews and merges. Agents never merge.
 
 ## Checkpoints: surviving a cut-off
@@ -142,9 +142,7 @@ monty-kit/
 │   └── cloud-init/            user-data.example
 ├── hub/openclaw/              VERSION, config template, model presets
 ├── recipes/                   fleet-check, camera, sensor-switch, two-pi-relay
-├── scripts/
-│   └── identity-guard.sh
-├── .githooks/                 pre-commit and commit-msg run the identity guard
+├── scripts/                   developer and release helpers
 ├── .github/workflows/         ci.yml, release.yml
 └── docs/
     ├── PLAN.md                public edition of the plan
@@ -152,7 +150,7 @@ monty-kit/
     ├── progress.md
     ├── adr/
     ├── gates/                 G1 to G5 checklists the maintainer runs on hardware
-    └── private/               gitignored
+    └── private/               gitignored: working plan, checkpoint, briefs, identity guard
 ```
 
 ## Milestones
@@ -165,7 +163,7 @@ Done when CI is green on `main` and the identity guard blocks a bad commit.
 
 | Batch | Goal | Owner | Done when |
 | --- | --- | --- | --- |
-| M0.1 | Identity guard, AGENTS.md, this file, progress.md, public PLAN.md | Timothy, Bram, Cass | `scripts/identity-guard.sh full` passes on the branch. The hooks reject a deny-listed term in a throwaway clone. |
+| M0.1 | Identity guard, AGENTS.md, this file, progress.md, public PLAN.md | Timothy, Bram, Cass | `docs/private/identity-guard.sh full` passes. The hooks reject a deny-listed term in a throwaway clone. |
 | M0.2 | `pyproject.toml` with uv, the `src/monty` skeleton, ruff, pyright, pytest, LICENSE, `ci.yml` | Bram, Cass | `uv run pytest` passes with one smoke test, and CI is green on the PR |
 | M0.3 | Order parts: camera, BME280, PIR, relay | **(maintainer)** | Order placed by Sat 19 Dec |
 
