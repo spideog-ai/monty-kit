@@ -10,7 +10,14 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-dependencies = []
+dependencies = [
+    "mcp==2.3.0",
+    "starlette==1.10.0",
+    "uvicorn==0.58.0",
+]
+
+[project.scripts]
+monty-hw = "monty.hw.server:main"
 
 [tool.uv.build-backend]
 module-name = "monty"
@@ -20,6 +27,7 @@ dev = [
     "ruff==0.17.8",
     "pyright[nodejs]==1.1.414",
     "pytest==9.2.0",
+    "anyio==4.16.0",
 ]
 
 [tool.ruff]
