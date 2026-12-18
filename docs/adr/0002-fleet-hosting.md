@@ -30,7 +30,7 @@ So a stdio monty-fleet would run as several copies, one for each session. No cop
 Use option 2, as IMPLEMENTATION.md proposed.
 
 - `monty-fleet.service` runs at boot. It serves MCP on `127.0.0.1:8766` and pairing on port 8767 on the LAN.
-- The OpenClaw config has `mcp.servers.monty-fleet` with `url: "http://127.0.0.1:8766/mcp"` and `transport: "streamable-http"`. A bearer token goes in `headers` through OpenClaw's secret mechanism, not as a literal.
+- The OpenClaw config has `mcp.servers.monty-fleet` with `url: "http://127.0.0.1:8766/mcp"` and `transport: "streamable-http"`. A bearer token goes in `headers` as `Bearer ${MONTY_FLEET_TOKEN}`. Header values are plain strings that take `${VAR}` environment substitution; OpenClaw's SecretRef objects are not accepted there.
 - Leave `mcp.sessionIdleTtlMs` unset. Nothing in monty-fleet depends on it.
 
 Option 3 adds a second moving part and gains nothing over option 2.
@@ -45,7 +45,7 @@ Option 3 adds a second moving part and gains nothing over option 2.
 ## Where the evidence is thin
 
 - The lifecycle comes from OpenClaw's docs, config help text and changelog at v2026.12.14. The runtime code was not traced line by line.
-- The exact `mcp.servers` field names for the URL, headers and transport are from the docs. `openclaw config validate` has not been run on them.
+- The `mcp.servers` field names `url`, `transport` and `headers` pass `openclaw config validate` on 2026.12.14 (M1.1). A live connection to monty-fleet has not been tested.
 
 To confirm on hardware, on the Pi 5 hub with 2026.12.14:
 
