@@ -8,6 +8,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M0.2 Python skeleton and CI | Done | [#2](https://github.com/spideog-ai/monty-kit/pull/2) | Cass PASS: `uv run pytest` 1 passed; ruff and pyright strict clean; lockfile checked; CI green on ubuntu-24.04-arm |
 | M0.3 Order parts | Maintainer | | |
 | M1.2 monty-hw stub with `ping` over Streamable HTTP | Built, in overnight PR | | |
+| M2.1 system tools (no parts needed) | Built, in overnight PR | | |
 
 ## Gates
 
