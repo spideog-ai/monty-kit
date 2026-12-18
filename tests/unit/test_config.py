@@ -4,8 +4,10 @@ import pytest
 
 from monty.core.config import (
     DEFAULT_MAX_ON_SECONDS,
+    MAX_CAMERA_DIMENSION,
     MAX_ON_SECONDS_CEILING,
     Bme280Config,
+    CameraConfig,
     ConfigError,
     HwConfig,
     InputPin,
@@ -275,3 +277,44 @@ def test_bme280_unknown_key_rejected(tmp_path: Path) -> None:
 def test_bme280_must_be_a_table(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match=r"hw\.bme280"):
         load(tmp_path, "[hw]\nbme280 = 1\n")
+
+
+def test_camera_defaults_to_absent(tmp_path: Path) -> None:
+    assert load(tmp_path, "[hw]\n").hw.camera is None
+
+
+def test_camera_table_alone_uses_defaults(tmp_path: Path) -> None:
+    assert load(tmp_path, "[hw.camera]\n").hw.camera == CameraConfig(
+        width=1280, height=720
+    )
+
+
+def test_camera_parses_size(tmp_path: Path) -> None:
+    config = load(tmp_path, "[hw.camera]\nwidth = 1920\nheight = 1080\n")
+    assert config.hw.camera == CameraConfig(width=1920, height=1080)
+
+
+def test_camera_accepts_bounds(tmp_path: Path) -> None:
+    config = load(
+        tmp_path, f"[hw.camera]\nwidth = 1\nheight = {MAX_CAMERA_DIMENSION}\n"
+    )
+    assert config.hw.camera == CameraConfig(width=1, height=MAX_CAMERA_DIMENSION)
+
+
+@pytest.mark.parametrize("key", ["width", "height"])
+@pytest.mark.parametrize(
+    "value", ["0", "-5", "1000000", "true", "1.5", '"640"', "[640]"]
+)
+def test_camera_size_rejected(tmp_path: Path, key: str, value: str) -> None:
+    with pytest.raises(ConfigError, match=key):
+        load(tmp_path, f"[hw.camera]\n{key} = {value}\n")
+
+
+def test_camera_unknown_key_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="unknown key 'fps'"):
+        load(tmp_path, "[hw.camera]\nfps = 30\n")
+
+
+def test_camera_must_be_a_table(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match=r"hw\.camera"):
+        load(tmp_path, "[hw]\ncamera = 1\n")

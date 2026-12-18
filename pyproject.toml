@@ -30,6 +30,7 @@ dev = [
     "pyright[nodejs]==1.1.414",
     "pytest==9.2.0",
     "anyio==4.16.0",
+    "pillow==13.0.0",
 ]
 
 [tool.ruff]

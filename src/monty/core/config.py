@@ -14,6 +14,9 @@ LAST_PIN = 27
 DEFAULT_I2C_BUS = 1
 DEFAULT_BME280_ADDRESS = 0x76
 BME280_ADDRESSES = (0x76, 0x77)
+DEFAULT_CAMERA_WIDTH = 1280
+DEFAULT_CAMERA_HEIGHT = 720
+MAX_CAMERA_DIMENSION = 8192
 
 
 class ConfigError(ValueError):
@@ -41,10 +44,17 @@ class Bme280Config:
 
 
 @dataclass(frozen=True)
+class CameraConfig:
+    width: int = DEFAULT_CAMERA_WIDTH
+    height: int = DEFAULT_CAMERA_HEIGHT
+
+
+@dataclass(frozen=True)
 class HwConfig:
     outputs: tuple[OutputPin, ...] = ()
     inputs: tuple[InputPin, ...] = ()
     bme280: Bme280Config | None = None
+    camera: CameraConfig | None = None
 
 
 @dataclass(frozen=True)
@@ -73,7 +83,7 @@ def _parse_root(document: Mapping[str, Any]) -> MontyConfig:
 
 
 def _parse_hw(table: Mapping[str, Any]) -> HwConfig:
-    _reject_unknown(table, {"outputs", "inputs", "bme280"}, "hw")
+    _reject_unknown(table, {"outputs", "inputs", "bme280", "camera"}, "hw")
     outputs = tuple(
         _parse_output(pin, entry)
         for pin, entry in _pin_entries(table.get("outputs", {}), "hw.outputs")
@@ -88,7 +98,12 @@ def _parse_hw(table: Mapping[str, Any]) -> HwConfig:
         if "bme280" in table
         else None
     )
-    return HwConfig(outputs=outputs, inputs=inputs, bme280=bme280)
+    camera = (
+        _parse_camera(_table(table["camera"], "hw.camera"))
+        if "camera" in table
+        else None
+    )
+    return HwConfig(outputs=outputs, inputs=inputs, bme280=bme280, camera=camera)
 
 
 def _pin_entries(value: Any, where: str) -> list[tuple[int, Mapping[str, Any]]]:
@@ -140,6 +155,30 @@ def _parse_bme280(entry: Mapping[str, Any]) -> Bme280Config:
         allowed = " or ".join(f"{value:#04x}" for value in BME280_ADDRESSES)
         raise ConfigError(f"{where}.address must be {allowed}")
     return Bme280Config(bus=bus, address=address)
+
+
+def _parse_camera(entry: Mapping[str, Any]) -> CameraConfig:
+    where = "hw.camera"
+    _reject_unknown(entry, {"width", "height"}, where)
+    return CameraConfig(
+        width=_parse_dimension(entry, "width", DEFAULT_CAMERA_WIDTH, where),
+        height=_parse_dimension(entry, "height", DEFAULT_CAMERA_HEIGHT, where),
+    )
+
+
+def _parse_dimension(
+    entry: Mapping[str, Any], key: str, default: int, where: str
+) -> int:
+    value = entry.get(key, default)
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not 0 < value <= MAX_CAMERA_DIMENSION
+    ):
+        raise ConfigError(
+            f"{where}.{key} must be an integer from 1 to {MAX_CAMERA_DIMENSION}"
+        )
+    return value
 
 
 def _parse_name(entry: Mapping[str, Any], where: str) -> str:
