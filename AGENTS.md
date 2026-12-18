@@ -4,13 +4,13 @@ Rules for every agent that works in this repo. The plan is [docs/PLAN.md](docs/P
 
 ## Identity: the rule that comes before every other rule
 
-monty-kit is published under the pseudonym **spideog**. The pseudonym has no link to the maintainer's real identity, and it must stay that way.
+Commit only as **spideog**. Never add personal names, emails or accounts.
 
-- Never write the maintainer's real name, personal email address, personal usernames or personal machine paths into anything that can leave this machine: tracked files, commit messages, branch names, PR titles and bodies, issues, review comments, release notes, logs, screenshots or image metadata.
+- Never write a personal name, personal email address, personal usernames or personal machine paths into anything that can leave this machine: tracked files, commit messages, branch names, PR titles and bodies, issues, review comments, release notes, logs, screenshots or image metadata.
 - If you find one of them in text you are about to write, or in a file you are editing, remove it or replace it with "the maintainer" or "spideog". Then tell the session that it happened.
 - The terms to redact are listed in `docs/private/redaction-terms.txt`. That file is gitignored and must never be committed, quoted or printed into a PR, issue or CI log. This public file does not name them, because naming them here would publish them.
 - Commit as `spideog <370510145+spideog-ai@users.noreply.github.com>`, with `TZ=UTC` set so no local time offset shows. Push over SSH with the spideog key, as set in this repo's local git config. Before any `gh` call that writes, check `gh api user -q .login` prints `spideog-ai`.
-- `scripts/identity-guard.sh` enforces this. The `pre-commit` and `commit-msg` hooks in `.githooks/` run it (`git config core.hooksPath .githooks`). Run `scripts/identity-guard.sh full` before every ship. A failing guard is a stop, not a warning.
+- An identity guard enforces this. It lives in `docs/private/` with the deny-list, and git runs it on every commit through `core.hooksPath=docs/private/githooks`. Run `docs/private/identity-guard.sh full` before every ship. A failing guard is a stop, not a warning.
 
 ## Privacy of the home network
 
