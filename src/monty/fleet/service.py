@@ -16,6 +16,7 @@ from monty.core.certs import fingerprint_sha256
 from monty.core.config import ConfigError, FleetConfig, load_config
 from monty.core.pairing import ActiveCodeStore
 from monty.core.tokens import TokenError, load_token
+from monty.fleet.alerts import FleetAlerts, run_alerts
 from monty.fleet.events import EventService, RateLimiter
 from monty.fleet.health import FleetHealth
 from monty.fleet.hooks import HookClient
@@ -156,6 +157,13 @@ async def serve(settings: FleetSettings) -> None:
                 RateLimiter(config.hooks.event_min_interval_seconds),
             )
             group.start_soon(events.run, registry, config.heartbeat_seconds)
+            group.start_soon(
+                run_alerts,
+                registry,
+                FleetAlerts(config, health),
+                HookClient(config.hooks, settings.hooks_token),
+                config.heartbeat_seconds,
+            )
         group.start_soon(run_servers)
 
 

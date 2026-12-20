@@ -5,7 +5,7 @@ Date: 2026-12-18
 
 ## Context
 
-monty-fleet holds the worker registry. It sends heartbeats every 30 s, serves the pairing endpoint, takes in events and wakes the agent (ADR-0001). Gate G3 needs an offline worker reported within 2 minutes. That needs a process that is always running, whether or not anyone is chatting.
+monty-fleet holds the worker registry. It sends heartbeats every 15 s by default (offline after 60 s), serves the pairing endpoint, takes in events and wakes the agent (ADR-0001). Gate G3 needs an offline worker reported within 2 minutes. That needs a process that is always running, whether or not anyone is chatting.
 
 The plan said OpenClaw would start monty-fleet as a stdio MCP server. IMPLEMENTATION.md proposed a systemd service instead. The open question was whether a stdio MCP server stays alive between OpenClaw sessions.
 

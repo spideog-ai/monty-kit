@@ -30,8 +30,8 @@ DEFAULT_REGISTRY_FILE = "/var/lib/monty/fleet/workers.json"
 MAX_PORT = 65535
 DEFAULT_MCP_HOST = "127.0.0.1"
 DEFAULT_MCP_PORT = 8766
-DEFAULT_HEARTBEAT_SECONDS = 30.0
-DEFAULT_OFFLINE_AFTER_SECONDS = 90.0
+DEFAULT_HEARTBEAT_SECONDS = 15.0
+DEFAULT_OFFLINE_AFTER_SECONDS = 60.0
 DEFAULT_CALL_TIMEOUT_SECONDS = 30.0
 OFFLINE_REPORT_LIMIT_SECONDS = 120.0
 DEFAULT_DEBOUNCE_MS = 50
@@ -39,6 +39,10 @@ MAX_DEBOUNCE_MS = 5000
 DEFAULT_HOOKS_URL = "http://127.0.0.1:18789/hooks/agent"
 DEFAULT_EVENT_MIN_INTERVAL_SECONDS = 5.0
 MAX_EVENT_MIN_INTERVAL_SECONDS = 3600.0
+DEFAULT_HOT_CELSIUS = 80.0
+HOT_CELSIUS_RANGE = (50.0, 100.0)
+DEFAULT_COOL_MARGIN_CELSIUS = 5.0
+COOL_MARGIN_CELSIUS_RANGE = (1.0, 20.0)
 EVENT_PIN_PATTERN = re.compile(r"[a-z0-9_-]{1,32}")
 WatchMode = Literal["rising", "falling", "both"]
 
@@ -97,6 +101,12 @@ class HooksConfig:
 
 
 @dataclass(frozen=True)
+class AlertsConfig:
+    hot_celsius: float = DEFAULT_HOT_CELSIUS
+    cool_margin_celsius: float = DEFAULT_COOL_MARGIN_CELSIUS
+
+
+@dataclass(frozen=True)
 class FleetConfig:
     host: str = DEFAULT_SERVER_HOST
     port: int = DEFAULT_FLEET_PORT
@@ -111,6 +121,7 @@ class FleetConfig:
     offline_after_seconds: float = DEFAULT_OFFLINE_AFTER_SECONDS
     call_timeout_seconds: float = DEFAULT_CALL_TIMEOUT_SECONDS
     hooks: HooksConfig = HooksConfig()
+    alerts: AlertsConfig = AlertsConfig()
 
 
 @dataclass(frozen=True)
@@ -323,6 +334,7 @@ def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
             "offline_after_seconds",
             "call_timeout_seconds",
             "hooks",
+            "alerts",
         },
         where,
     )
@@ -364,7 +376,48 @@ def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
             if "hooks" in entry
             else HooksConfig()
         ),
+        alerts=(
+            _parse_alerts(_table(entry["alerts"], f"{where}.alerts"))
+            if "alerts" in entry
+            else AlertsConfig()
+        ),
     )
+
+
+def _parse_alerts(entry: Mapping[str, Any]) -> AlertsConfig:
+    where = "fleet.alerts"
+    _reject_unknown(entry, {"hot_celsius", "cool_margin_celsius"}, where)
+    return AlertsConfig(
+        hot_celsius=_parse_range(
+            entry, "hot_celsius", DEFAULT_HOT_CELSIUS, HOT_CELSIUS_RANGE, where
+        ),
+        cool_margin_celsius=_parse_range(
+            entry,
+            "cool_margin_celsius",
+            DEFAULT_COOL_MARGIN_CELSIUS,
+            COOL_MARGIN_CELSIUS_RANGE,
+            where,
+        ),
+    )
+
+
+def _parse_range(
+    entry: Mapping[str, Any],
+    key: str,
+    default: float,
+    bounds: tuple[float, float],
+    where: str,
+) -> float:
+    value = entry.get(key, default)
+    low, high = bounds
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or not low <= value <= high
+    ):
+        raise ConfigError(f"{where}.{key} must be from {low:g} to {high:g}")
+    return float(value)
 
 
 def _parse_hooks(entry: Mapping[str, Any]) -> HooksConfig:
