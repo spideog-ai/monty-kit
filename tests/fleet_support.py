@@ -1,6 +1,6 @@
 import threading
 import time
-from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator, Sequence
 from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,7 +11,7 @@ import uvicorn
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server.mcpserver import MCPServer
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from monty.core.auth import BearerAuthMiddleware
 from monty.core.certs import fingerprint_sha256
@@ -73,6 +73,34 @@ class Dripper:
         await send({"type": "http.response.body", "body": b""})
 
 
+class Staller:
+    def __init__(self, app: ASGIApp, worker: "Worker") -> None:
+        self.app = app
+        self.worker = worker
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not self.worker.stalls:
+            await self.app(scope, receive, send)
+            return
+        messages: list[Message] = []
+        body = b""
+        more = True
+        while more:
+            message = await receive()
+            messages.append(message)
+            body += message.get("body", b"")
+            more = message.get("more_body", False)
+        for tool_name, seconds in self.worker.stalls.items():
+            if f'"name":"{tool_name}"'.encode() in body.replace(b" ", b""):
+                await anyio.sleep(seconds)
+        replay = iter(messages)
+
+        async def replayed() -> Message:
+            return next(replay, {"type": "http.request", "body": b""})
+
+        await self.app(scope, replayed, send)
+
+
 class ConstantUptime:
     def __init__(self, seconds: float) -> None:
         self.text = f"{seconds} 0.0\n"
@@ -87,8 +115,10 @@ class Worker:
     token: str
     uptime: float
     root: Path
+    temperature: float | None = 40.0
     extra_tools: dict[str, Callable[[], str]] = field(default_factory=lambda: {})
     drip: bool = False
+    stalls: dict[str, float] = field(default_factory=lambda: {})
     port: int = field(default_factory=free_port)
     stack: ExitStack | None = None
     log: RequestLog | None = None
@@ -114,10 +144,18 @@ class Worker:
     def fingerprint(self) -> str:
         return fingerprint_sha256(self.cert.read_bytes())
 
+    def measure_temperature(self, argv: Sequence[str]) -> str:
+        if self.temperature is None:
+            raise FileNotFoundError(argv[0])
+        return f"temp={self.temperature}'C\n"
+
     def app(self) -> RequestLog:
         server = MCPServer("monty-hw")
         system.register(
-            server, system.SystemProbe(read_text=ConstantUptime(self.uptime))
+            server,
+            system.SystemProbe(
+                run=self.measure_temperature, read_text=ConstantUptime(self.uptime)
+            ),
         )
         for tool_name, function in self.extra_tools.items():
             server.add_tool(function, name=tool_name)
@@ -127,7 +165,7 @@ class Worker:
         guarded = self.hw_app or BearerAuthMiddleware(
             ForgetRoute(mcp_app, self.unpaired_file), self.token, self.unpaired_file
         )
-        self.log = RequestLog(Dripper(guarded, self))
+        self.log = RequestLog(Dripper(Staller(guarded, self), self))
         return self.log
 
     def start(self) -> None:

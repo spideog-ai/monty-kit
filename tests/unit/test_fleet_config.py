@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from monty.core.config import ConfigError, FleetConfig, load_config
+from monty.core.config import AlertsConfig, ConfigError, FleetConfig, load_config
 
 
 def parse(tmp_path: Path, body: str) -> FleetConfig:
@@ -15,8 +15,8 @@ def test_defaults_match_the_brief() -> None:
     config = FleetConfig()
     assert config.mcp_host == "127.0.0.1"
     assert config.mcp_port == 8766
-    assert config.heartbeat_seconds == 30
-    assert config.offline_after_seconds == 90
+    assert config.heartbeat_seconds == 15
+    assert config.offline_after_seconds == 60
     assert config.call_timeout_seconds == 30
     assert config.mcp_token_file is None
 
@@ -110,3 +110,40 @@ def test_heartbeat_plus_call_timeout_must_stay_below_the_offline_threshold(
 def test_bad_numbers_are_refused(tmp_path: Path, body: str) -> None:
     with pytest.raises(ConfigError):
         parse(tmp_path, body)
+
+
+def alerts_config(tmp_path: Path, body: str) -> AlertsConfig:
+    path = tmp_path / "monty.toml"
+    path.write_text(f"[fleet.alerts]\n{body}\n")
+    return load_config(path).fleet.alerts
+
+
+def test_alert_defaults() -> None:
+    assert FleetConfig().alerts == AlertsConfig(hot_celsius=80, cool_margin_celsius=5)
+
+
+def test_alert_settings_are_read_at_the_edges(tmp_path: Path) -> None:
+    low = alerts_config(tmp_path, "hot_celsius = 50\ncool_margin_celsius = 1")
+    high = alerts_config(tmp_path, "hot_celsius = 100.0\ncool_margin_celsius = 20")
+    assert (low.hot_celsius, low.cool_margin_celsius) == (50, 1)
+    assert (high.hot_celsius, high.cool_margin_celsius) == (100, 20)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "hot_celsius = 49.9",
+        "hot_celsius = 100.1",
+        "cool_margin_celsius = 0.5",
+        "cool_margin_celsius = 21",
+        "hot_celsius = nan",
+        "hot_celsius = inf",
+        "hot_celsius = true",
+        'hot_celsius = "80"',
+        'cool_margin_celsius = "5"',
+        "unknown = 1",
+    ],
+)
+def test_bad_alert_settings_are_refused(tmp_path: Path, body: str) -> None:
+    with pytest.raises(ConfigError, match=r"fleet\.alerts"):
+        alerts_config(tmp_path, body)

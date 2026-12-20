@@ -54,3 +54,18 @@ def test_workers_are_tracked_separately() -> None:
     clock.now += 8
     assert health.online("a") is False
     assert health.online("b") is True
+
+
+def test_temperature_is_none_until_a_reading_arrives() -> None:
+    health = FleetHealth(90, FakeClock())
+    assert health.temperature("t") is None
+    health.record_success("t", ())
+    assert health.temperature("t") is None
+
+
+def test_each_heartbeat_replaces_the_last_temperature_reading() -> None:
+    health = FleetHealth(90, FakeClock())
+    health.record_success("t", (), 61.5)
+    assert health.temperature("t") == 61.5
+    health.record_success("t", (), None)
+    assert health.temperature("t") is None

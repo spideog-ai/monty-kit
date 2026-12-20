@@ -18,10 +18,20 @@ class FleetHealth:
         self._clock = clock
         self._seen: dict[str, float] = {}
         self._tools: dict[str, tuple[Tool, ...]] = {}
+        self._temperature: dict[str, float | None] = {}
 
-    def record_success(self, token: str, tools: tuple[Tool, ...]) -> None:
+    def record_success(
+        self,
+        token: str,
+        tools: tuple[Tool, ...],
+        temperature: float | None = None,
+    ) -> None:
         self._seen[token] = self._clock()
         self._tools[token] = tools
+        self._temperature[token] = temperature
+
+    def temperature(self, token: str) -> float | None:
+        return self._temperature.get(token)
 
     def last_seen(self, token: str) -> float | None:
         return self._seen.get(token)
