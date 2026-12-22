@@ -1,0 +1,7 @@
+hub_tools = ["fleet_status"]
+core_tools = []
+
+[workers.worker-1]
+tools = ["ping", "cpu_temperature", "throttle_state", "disk_usage", "uptime", "memory"]
+
+[workers.worker-1.hw]
