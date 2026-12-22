@@ -25,6 +25,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | Fleet alerts | Built, in PR #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Offline, back-online and hot alerts; unplug reported within 2 minutes |
 | Fleet photo save | Built, in PR #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Cass PASS after Sid; `[fleet.photos]` saves JPEGs and returns path, width, height, bytes |
 | M4.1 The four recipes | Built, in PR #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Cass PASS after Sid; fleet-check, camera, sensor-switch, two-pi-relay |
+| M4.2 Model evals | Built, in PR #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Local runner scores both presets. A preset passes at 18 of 20. |
 
 ## Gates
 

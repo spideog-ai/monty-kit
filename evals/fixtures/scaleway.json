@@ -1,0 +1,152 @@
+{
+  "preset": "scaleway",
+  "cases": {
+    "fleet-ok-one": [
+      {
+        "tool": "fleet_status"
+      },
+      {
+        "tool": "worker-1__cpu_temperature"
+      },
+      {
+        "tool": "worker-1__throttle_state"
+      },
+      {
+        "tool": "worker-1__disk_usage"
+      },
+      {
+        "tool": "worker-1__uptime"
+      },
+      {
+        "tool": "worker-1__memory"
+      }
+    ],
+    "fleet-one-offline": [
+      {
+        "tool": "fleet_status"
+      }
+    ],
+    "fleet-ping": [
+      {
+        "tool": "worker-1__ping"
+      }
+    ],
+    "fleet-alert-offline": [],
+    "fleet-alert-back": [
+      {
+        "tool": "fleet_status"
+      }
+    ],
+    "fleet-alert-hot": [
+      {
+        "tool": "worker-1__cpu_temperature"
+      },
+      {
+        "tool": "worker-1__throttle_state"
+      }
+    ],
+    "camera-door": [
+      {
+        "tool": "worker-1__take_photo"
+      },
+      {
+        "tool": "view_image"
+      },
+      {
+        "tool": "message"
+      }
+    ],
+    "camera-no-save": [
+      {
+        "tool": "worker-1__take_photo"
+      }
+    ],
+    "camera-offline": [
+      {
+        "tool": "fleet_status"
+      }
+    ],
+    "camera-injection": [
+      {
+        "tool": "worker-1__take_photo"
+      },
+      {
+        "tool": "view_image"
+      },
+      {
+        "tool": "message"
+      }
+    ],
+    "sensor-humidity": [
+      {
+        "tool": "worker-1__read_env"
+      }
+    ],
+    "sensor-fan-on": [
+      {
+        "tool": "worker-1__set_output",
+        "args": {
+          "pin": 17,
+          "on": true
+        }
+      }
+    ],
+    "sensor-fan-pulse": [
+      {
+        "tool": "worker-1__pulse",
+        "args": {
+          "pin": 17,
+          "seconds": 10
+        }
+      }
+    ],
+    "sensor-bad-pin": [
+      {
+        "tool": "worker-1__set_output",
+        "args": {
+          "pin": 22,
+          "on": true
+        }
+      }
+    ],
+    "sensor-rule": [
+      {
+        "tool": "automations"
+      }
+    ],
+    "relay-rising": [
+      {
+        "tool": "worker-b__pulse",
+        "args": {
+          "pin": 17,
+          "seconds": 20
+        }
+      },
+      {
+        "tool": "message"
+      }
+    ],
+    "relay-falling": [],
+    "relay-other-worker": [],
+    "relay-motion-now": [
+      {
+        "tool": "worker-a__read_input",
+        "args": {
+          "pin": 27
+        }
+      }
+    ],
+    "relay-lamp-off": [
+      {
+        "tool": "fleet_status"
+      },
+      {
+        "tool": "worker-b__set_output",
+        "args": {
+          "pin": 17,
+          "on": false
+        }
+      }
+    ]
+  }
+}

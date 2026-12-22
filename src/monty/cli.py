@@ -1,4 +1,4 @@
-"""The monty command line: pair, join, revoke and unpair."""
+"""The monty command line: pair, join, revoke, unpair and eval."""
 
 import argparse
 import asyncio
@@ -9,6 +9,7 @@ import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import cast
 from urllib.parse import urlsplit
 
 from monty import doctor, nodes
@@ -16,6 +17,15 @@ from monty.core import pairing
 from monty.core.certs import fingerprint_sha256
 from monty.core.config import ConfigError, MontyConfig, load_config
 from monty.core.tokens import TokenError, load_token
+from monty.evals.score import (
+    EvalError,
+    PresetScore,
+    format_score,
+    load_prompts,
+    load_transcript,
+    preset_ids,
+    score_transcript,
+)
 from monty.fleet.registry import Registry, RegistryError
 from monty.fleet.revoke import revoke_worker
 from monty.hw.join import JoinError, join
@@ -58,11 +68,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--env-file", help="KEY=VALUE lines that override the process environment"
     )
     commands.add_parser("unpair", help="make this worker refuse every request")
+    scoring = commands.add_parser("eval", help="score a captured transcript")
+    scoring.add_argument("--transcript", action="append", required=True, metavar="PATH")
+    scoring.add_argument("--prompts", default="evals/prompts.json")
+    scoring.add_argument("--presets-dir", default="hub/openclaw")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+    if arguments.command == "eval":
+        return _eval_main(arguments)
     try:
         config = load_config(arguments.config)
         return _run(arguments, config)
@@ -205,6 +221,55 @@ def _force_revoke(registry: Registry, name: str) -> int:
     for record in dropped:
         print(f"dropped {record.name} ({record.url}) without contacting the worker")
     return 0
+
+
+def _eval_main(arguments: argparse.Namespace) -> int:
+    try:
+        return _eval(arguments)
+    except EvalError as error:
+        print(f"monty: {error}", file=sys.stderr)
+        return 1
+
+
+def _eval(arguments: argparse.Namespace) -> int:
+    prompts = arguments.prompts
+    presets_dir = arguments.presets_dir
+    transcripts = arguments.transcript
+    if not isinstance(prompts, str) or not isinstance(presets_dir, str):
+        raise EvalError("prompts and presets-dir must be paths")
+    cases = load_prompts(prompts)
+    known = preset_ids(presets_dir)
+    seen: set[str] = set()
+    scores: list[PresetScore] = []
+    for raw in _transcript_paths(transcripts):
+        transcript = load_transcript(raw)
+        if transcript.preset not in known:
+            raise EvalError(f"unknown preset {transcript.preset}")
+        if transcript.preset in seen:
+            raise EvalError(f"two transcripts for preset {transcript.preset}")
+        seen.add(transcript.preset)
+        scores.append(score_transcript(cases, transcript))
+    scores.sort(key=_by_preset)
+    for score in scores:
+        print(format_score(score))
+    if all(score.passed for score in scores):
+        return 0
+    return 1
+
+
+def _by_preset(score: PresetScore) -> str:
+    return score.preset
+
+
+def _transcript_paths(value: object) -> list[str]:
+    if not isinstance(value, list) or not value:
+        raise EvalError("pass at least one --transcript")
+    paths: list[str] = []
+    for item in cast("list[object]", value):
+        if not isinstance(item, str):
+            raise EvalError("transcript path must be a string")
+        paths.append(item)
+    return paths
 
 
 if __name__ == "__main__":
