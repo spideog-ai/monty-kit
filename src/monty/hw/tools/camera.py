@@ -4,13 +4,8 @@ from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from monty.core.config import CameraConfig
-from monty.hw.camera import (
-    Camera,
-    CameraError,
-    JpegError,
-    Picamera2Camera,
-    strip_jpeg_metadata,
-)
+from monty.core.jpeg import JpegError, strip_jpeg_metadata
+from monty.hw.camera import Camera, CameraError, Picamera2Camera
 
 
 class CameraTools:

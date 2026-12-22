@@ -20,9 +20,10 @@ from mcp.types import (
 from starlette.types import ASGIApp
 
 from monty.core.auth import BearerAuthMiddleware
-from monty.core.config import DEFAULT_MCP_HOST, DEFAULT_MCP_PORT
+from monty.core.config import DEFAULT_MCP_HOST, DEFAULT_MCP_PORT, PhotosConfig
 from monty.fleet.health import FleetHealth
 from monty.fleet.link import worker_session
+from monty.fleet.photos import store_photos
 from monty.fleet.registry import Registry, WorkerRecord
 
 SEPARATOR = "__"
@@ -50,6 +51,7 @@ def build_proxy_app(
     health: FleetHealth,
     token: str,
     call_timeout_seconds: float,
+    photos: PhotosConfig,
     host: str = DEFAULT_MCP_HOST,
     port: int = DEFAULT_MCP_PORT,
 ) -> ASGIApp:
@@ -67,7 +69,7 @@ def build_proxy_app(
     ) -> CallToolResult:
         if params.name == STATUS_TOOL:
             return _status_result(registry, health)
-        return await _forward(registry, health, params, call_timeout_seconds)
+        return await _forward(registry, health, params, call_timeout_seconds, photos)
 
     server: Server[Any] = Server(
         PROXY_NAME, on_list_tools=list_tools, on_call_tool=call_tool
@@ -142,6 +144,7 @@ async def _forward(
     health: FleetHealth,
     params: CallToolRequestParams,
     call_timeout_seconds: float,
+    photos: PhotosConfig,
 ) -> CallToolResult:
     parts = split_tool_name(params.name)
     if parts is None:
@@ -157,6 +160,7 @@ async def _forward(
     try:
         with anyio.fail_after(call_timeout_seconds):
             async with worker_session(record, call_timeout_seconds) as session:
-                return await session.call_tool(tool, params.arguments)
+                result = await session.call_tool(tool, params.arguments)
     except Exception as error:
         return _error(f"worker {worker} call failed: {type(error).__name__}")
+    return store_photos(photos, worker, result)

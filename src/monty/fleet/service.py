@@ -95,6 +95,7 @@ def build_mcp_app(
         health,
         settings.token,
         settings.config.call_timeout_seconds,
+        settings.config.photos,
         settings.config.mcp_host,
         settings.config.mcp_port,
     )

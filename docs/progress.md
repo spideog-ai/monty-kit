@@ -19,7 +19,11 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M3.2 pairing: code, hub /pair, worker join, revoke, CLI | Built, in PR #3 | | |
 | M3.3 monty-fleet service: proxy, heartbeats, revoke retry | Built, in overnight PR | | |
 | M3.4 watchers and event intake (ADR-0001) | Built, in overnight PR | | |
+| M3.5 Installer and uninstaller, systemd units, systemd-creds | Skipped | | No container runtime for the arm64 Trixie dry run |
 | M3.6 `monty nodes` and `monty doctor` | Built, in overnight PR | | |
+| M4.5 G5 checklist | Built, in PR #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Documentation only; hardware matrix and prompt-injection check |
+| Fleet alerts | Built, in PR #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Offline, back-online and hot alerts; unplug reported within 2 minutes |
+| Fleet photo save | Built, in PR #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Cass PASS after Sid; `[fleet.photos]` saves JPEGs and returns path, width, height, bytes |
 
 ## Gates
 
