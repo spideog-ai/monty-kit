@@ -1,0 +1,13 @@
+hub_tools = ["fleet_status"]
+core_tools = ["automations"]
+
+[workers.worker-1]
+tools = ["read_env", "set_output", "pulse"]
+
+[workers.worker-1.hw.bme280]
+bus = 1
+address = 0x76
+
+[workers.worker-1.hw.outputs.17]
+name = "fan"
+max_on_seconds = 60

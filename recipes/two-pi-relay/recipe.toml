@@ -1,0 +1,18 @@
+hub_tools = ["fleet_status"]
+core_tools = ["message"]
+
+[workers.worker-a]
+tools = ["read_input"]
+
+[workers.worker-a.hw.inputs.27]
+name = "pir"
+pull_up = false
+watch = "rising"
+debounce_ms = 50
+
+[workers.worker-b]
+tools = ["set_output", "pulse"]
+
+[workers.worker-b.hw.outputs.17]
+name = "lamp"
+max_on_seconds = 30

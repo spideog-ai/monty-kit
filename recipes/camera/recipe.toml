@@ -1,0 +1,9 @@
+hub_tools = ["fleet_status"]
+core_tools = ["view_image", "message"]
+
+[workers.worker-1]
+tools = ["take_photo"]
+
+[workers.worker-1.hw.camera]
+width = 1280
+height = 960
