@@ -4,6 +4,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator, Seque
 from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import anyio
 import httpx2
@@ -116,7 +117,7 @@ class Worker:
     uptime: float
     root: Path
     temperature: float | None = 40.0
-    extra_tools: dict[str, Callable[[], str]] = field(default_factory=lambda: {})
+    extra_tools: dict[str, Callable[[], Any]] = field(default_factory=lambda: {})
     drip: bool = False
     stalls: dict[str, float] = field(default_factory=lambda: {})
     port: int = field(default_factory=free_port)
@@ -196,7 +197,7 @@ class Worker:
 
 
 def make_worker(
-    root: Path, name: str, uptime: float, **extra: Callable[[], str]
+    root: Path, name: str, uptime: float, **extra: Callable[[], Any]
 ) -> Worker:
     worker = Worker(
         name=name, token=f"{name}-token-0123456789", uptime=uptime, root=root
@@ -265,7 +266,13 @@ def running_fleet(
     registry = Registry(root / "workers.json")
     health = FleetHealth(settings.offline_after_seconds, clock)
     app = build_proxy_app(
-        registry, health, LOOPBACK_TOKEN, settings.call_timeout_seconds, host, port
+        registry,
+        health,
+        LOOPBACK_TOKEN,
+        settings.call_timeout_seconds,
+        settings.photos,
+        host,
+        port,
     )
     with serve_http(app, host, port) as base_url:
         yield Fleet(registry, health, settings, base_url)

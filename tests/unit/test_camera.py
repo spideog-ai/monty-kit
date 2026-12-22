@@ -5,7 +5,7 @@ import struct
 import pytest
 from PIL import Image
 
-from monty.hw.camera import JpegError, strip_jpeg_metadata
+from monty.core.jpeg import JpegError, strip_jpeg_metadata
 
 SOI = b"\xff\xd8"
 EOI = b"\xff\xd9"

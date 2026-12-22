@@ -6,7 +6,7 @@ import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Literal, cast, get_args
 from urllib.parse import urlsplit
 
@@ -19,7 +19,8 @@ DEFAULT_BME280_ADDRESS = 0x76
 BME280_ADDRESSES = (0x76, 0x77)
 DEFAULT_CAMERA_WIDTH = 1280
 DEFAULT_CAMERA_HEIGHT = 720
-MAX_CAMERA_DIMENSION = 8192
+MIN_CAMERA_DIMENSION = 64
+MAX_CAMERA_DIMENSION = 1280
 DEFAULT_SERVER_HOST = "0.0.0.0"
 DEFAULT_SERVER_PORT = 8765
 DEFAULT_FLEET_PORT = 8767
@@ -44,6 +45,10 @@ HOT_CELSIUS_RANGE = (50.0, 100.0)
 DEFAULT_COOL_MARGIN_CELSIUS = 5.0
 COOL_MARGIN_CELSIUS_RANGE = (1.0, 20.0)
 EVENT_PIN_PATTERN = re.compile(r"[a-z0-9_-]{1,32}")
+DEFAULT_PHOTOS_KEEP = 50
+PHOTOS_KEEP_RANGE = (1, 1000)
+DEFAULT_PHOTOS_MAX_BYTES = 4 * 1024 * 1024
+PHOTOS_MAX_BYTES_RANGE = (64 * 1024, 16 * 1024 * 1024)
 WatchMode = Literal["rising", "falling", "both"]
 
 
@@ -107,6 +112,14 @@ class AlertsConfig:
 
 
 @dataclass(frozen=True)
+class PhotosConfig:
+    enabled: bool = False
+    dir: str | None = None
+    keep: int = DEFAULT_PHOTOS_KEEP
+    max_bytes: int = DEFAULT_PHOTOS_MAX_BYTES
+
+
+@dataclass(frozen=True)
 class FleetConfig:
     host: str = DEFAULT_SERVER_HOST
     port: int = DEFAULT_FLEET_PORT
@@ -122,6 +135,7 @@ class FleetConfig:
     call_timeout_seconds: float = DEFAULT_CALL_TIMEOUT_SECONDS
     hooks: HooksConfig = HooksConfig()
     alerts: AlertsConfig = AlertsConfig()
+    photos: PhotosConfig = PhotosConfig()
 
 
 @dataclass(frozen=True)
@@ -335,6 +349,7 @@ def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
             "call_timeout_seconds",
             "hooks",
             "alerts",
+            "photos",
         },
         where,
     )
@@ -381,6 +396,34 @@ def _parse_fleet(entry: Mapping[str, Any]) -> FleetConfig:
             if "alerts" in entry
             else AlertsConfig()
         ),
+        photos=(
+            _parse_photos(_table(entry["photos"], f"{where}.photos"))
+            if "photos" in entry
+            else PhotosConfig()
+        ),
+    )
+
+
+def _parse_photos(entry: Mapping[str, Any]) -> PhotosConfig:
+    where = "fleet.photos"
+    _reject_unknown(entry, {"enabled", "dir", "keep", "max_bytes"}, where)
+    enabled = entry.get("enabled", False)
+    if not isinstance(enabled, bool):
+        raise ConfigError(f"{where}.enabled must be true or false")
+    directory = _optional_text(entry, "dir", where)
+    if directory is not None and not PurePosixPath(directory).is_absolute():
+        raise ConfigError(f"{where}.dir must be an absolute path")
+    if enabled and directory is None:
+        raise ConfigError(f"{where}.dir is required when {where}.enabled is true")
+    return PhotosConfig(
+        enabled=enabled,
+        dir=directory,
+        keep=_parse_int_range(
+            entry, "keep", DEFAULT_PHOTOS_KEEP, PHOTOS_KEEP_RANGE, where
+        ),
+        max_bytes=_parse_int_range(
+            entry, "max_bytes", DEFAULT_PHOTOS_MAX_BYTES, PHOTOS_MAX_BYTES_RANGE, where
+        ),
     )
 
 
@@ -399,6 +442,24 @@ def _parse_alerts(entry: Mapping[str, Any]) -> AlertsConfig:
             where,
         ),
     )
+
+
+def _parse_int_range(
+    entry: Mapping[str, Any],
+    key: str,
+    default: int,
+    bounds: tuple[int, int],
+    where: str,
+) -> int:
+    value = entry.get(key, default)
+    low, high = bounds
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not low <= value <= high
+    ):
+        raise ConfigError(f"{where}.{key} must be an integer from {low} to {high}")
+    return value
 
 
 def _parse_range(
@@ -532,16 +593,13 @@ def _optional_text(entry: Mapping[str, Any], key: str, where: str) -> str | None
 def _parse_dimension(
     entry: Mapping[str, Any], key: str, default: int, where: str
 ) -> int:
-    value = entry.get(key, default)
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, int)
-        or not 0 < value <= MAX_CAMERA_DIMENSION
-    ):
-        raise ConfigError(
-            f"{where}.{key} must be an integer from 1 to {MAX_CAMERA_DIMENSION}"
-        )
-    return value
+    return _parse_int_range(
+        entry,
+        key,
+        default,
+        (MIN_CAMERA_DIMENSION, MAX_CAMERA_DIMENSION),
+        where,
+    )
 
 
 def _parse_name(entry: Mapping[str, Any], where: str) -> str:
