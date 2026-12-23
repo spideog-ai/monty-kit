@@ -1,0 +1,7 @@
+#!/bin/sh
+celsius=$(cat /tmp/sim/cpu-celsius 2>/dev/null || echo 48.3)
+case "$1" in
+measure_temp) echo "temp=${celsius}'C" ;;
+get_throttled) echo "throttled=0x0" ;;
+*) echo "error=1 error_msg=\"Command not registered\"" >&2; exit 1 ;;
+esac

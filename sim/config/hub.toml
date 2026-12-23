@@ -1,0 +1,19 @@
+[fleet]
+host = "0.0.0.0"
+port = 8767
+cert_file = "/var/lib/monty/tls/cert.pem"
+key_file = "/var/lib/monty/tls/key.pem"
+pairing_dir = "/var/lib/monty/pairing"
+registry_file = "/var/lib/monty/fleet/workers.json"
+mcp_host = "127.0.0.1"
+mcp_port = 8766
+mcp_token_file = "/var/lib/monty/fleet-mcp-token"
+heartbeat_seconds = 2
+call_timeout_seconds = 5
+offline_after_seconds = 10
+
+[fleet.hooks]
+enabled = true
+url = "http://127.0.0.1:18789/hooks/agent"
+token_file = "/var/lib/monty/hooks-token"
+event_min_interval_seconds = 2

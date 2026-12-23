@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>monty-kit simulator</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7; --card: #ffffff; --text: #1b1f27; --muted: #5b6472; --line: #d9dde3;
+  --accent: #1f6feb; --ok: #1a7f37; --bad: #c62828; --warn-bg: #fff3cd; --warn-text: #5c4400;
+  --lamp-off: #3a3f48; --lamp-on: #ffc933; --code: #eef0f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1218; --card: #181c24; --text: #e6e9ef; --muted: #98a1b0; --line: #2b313c;
+    --accent: #5b9bff; --ok: #4cc26b; --bad: #ff6b6b; --warn-bg: #3a2f08; --warn-text: #ffe28a;
+    --lamp-off: #2a2f38; --lamp-on: #ffd24d; --code: #11151c;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+.banner { background: var(--warn-bg); color: var(--warn-text); padding: 10px 16px; font-weight: 600; text-align: center; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.3rem; margin: 0 0 4px; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.online .dot { background: var(--ok); } .online { color: var(--ok); }
+.offline .dot { background: var(--bad); } .offline { color: var(--bad); }
+button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; min-height: 40px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input[type=range] { width: 100%; min-height: 32px; }
+label { display: block; font-size: 0.9rem; color: var(--muted); }
+.lamp { display: flex; align-items: center; gap: 20px; margin: 18px 8px; }
+.bulb { width: 56px; height: 56px; border-radius: 50%; background: var(--lamp-off); border: 2px solid var(--line); transition: background 0.2s, box-shadow 0.2s; }
+.bulb.lit { background: var(--lamp-on); box-shadow: 0 0 14px 4px var(--lamp-on); }
+img.photo { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 0.9rem; }
+.list li { padding: 5px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.list time { color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.tag { background: var(--code); border-radius: 4px; padding: 0 6px; margin-right: 6px; font-size: 0.8rem; }
+#toast { min-height: 1.4em; color: var(--bad); margin: 0 0 12px; }
+@media (max-width: 480px) { main { padding: 10px; } .grid { gap: 10px; } }
+</style>
+</head>
+<body>
+<div class="banner" id="label">Simulated hardware, scripted agent</div>
+<main>
+  <h1>monty-kit simulator</h1>
+  <p class="sub">A hub and two simulated Raspberry Pis running the real monty software.</p>
+  <p id="toast" role="status"></p>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="hub-h">
+      <h2 id="hub-h">Hub</h2>
+      <div class="row"><span>monty-fleet</span><span class="pill" id="hub-status"><span class="dot"></span><span id="hub-text">checking</span></span></div>
+      <div class="row"><span class="muted">Agent</span><span class="muted">scripted stand-in, no model</span></div>
+      <div class="row"><span class="muted">Last relay</span><span id="relay">none yet</span></div>
+    </section>
+
+    <section class="card" aria-labelledby="w1-h">
+      <h2 id="w1-h">worker-1 (sensors)</h2>
+      <div class="row"><span class="pill" id="w1-status"><span class="dot"></span><span id="w1-text">checking</span></span><span class="muted" id="w1-seen"></span></div>
+      <div class="row"><span>PIR motion sensor</span><span id="w1-pir">idle</span></div>
+      <div class="row"><span>Room</span><span id="w1-room">-</span></div>
+      <label for="room-temp">Room temperature <output id="room-temp-out"></output></label>
+      <input type="range" id="room-temp" min="-10" max="50" step="0.5" value="21.5">
+      <label for="room-hum">Room humidity <output id="room-hum-out"></output></label>
+      <input type="range" id="room-hum" min="0" max="100" step="1" value="45">
+      <label for="w1-cpu">CPU temperature <output id="w1-cpu-out"></output></label>
+      <input type="range" id="w1-cpu" min="30" max="100" step="1" value="48">
+      <div class="row">
+        <button class="primary" id="motion">Trigger motion</button>
+        <button id="photo">Take photo</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="w2-h">
+      <h2 id="w2-h">worker-2 (lamp)</h2>
+      <div class="row"><span class="pill" id="w2-status"><span class="dot"></span><span id="w2-text">checking</span></span><span class="muted" id="w2-seen"></span></div>
+      <div class="lamp"><div class="bulb" id="bulb" role="img" aria-label="lamp"></div><strong id="lamp-text">Lamp: unknown</strong></div>
+      <div class="row">
+        <button id="lamp-on">Lamp on</button>
+        <button id="lamp-off">Lamp off</button>
+      </div>
+      <label for="w2-cpu">CPU temperature <output id="w2-cpu-out"></output></label>
+      <input type="range" id="w2-cpu" min="30" max="100" step="1" value="48">
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="photo-h">
+      <h2 id="photo-h">Latest photo</h2>
+      <img class="photo" id="photo-img" alt="Latest simulated photo" hidden>
+      <p class="muted" id="photo-text">No photo yet.</p>
+    </section>
+    <section class="card" aria-labelledby="chat-h">
+      <h2 id="chat-h">Agent chat (scripted)</h2>
+      <ul class="list" id="chat"></ul>
+    </section>
+    <section class="card" aria-labelledby="log-h">
+      <h2 id="log-h">Events and tool calls</h2>
+      <ul class="list" id="log"></ul>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const toast = (text) => { $('toast').textContent = text; };
+const busy = new Set();
+
+async function post(path, body) {
+  try {
+    const reply = await fetch('/api/' + path, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body || {}),
+    });
+    const data = await reply.json();
+    toast(reply.ok ? '' : (data.error || 'request failed'));
+  } catch (error) {
+    toast('request failed');
+  }
+}
+
+function setStatus(prefix, card) {
+  const fleet = card && card.fleet;
+  const online = Boolean(fleet && fleet.online);
+  const pill = $(prefix + '-status');
+  pill.className = 'pill ' + (online ? 'online' : 'offline');
+  $(prefix + '-text').textContent = online ? 'online' : 'offline';
+  const seen = $(prefix + '-seen');
+  if (seen) {
+    seen.textContent = fleet
+      ? fleet.state + (fleet.last_seen ? ', last seen ' + new Date(fleet.last_seen).toLocaleTimeString() : '')
+      : 'not paired';
+  }
+}
+
+function fillList(id, items, render) {
+  const list = $(id);
+  list.replaceChildren();
+  for (const item of items.slice().reverse()) {
+    const row = document.createElement('li');
+    const time = document.createElement('time');
+    time.textContent = new Date(item.at).toLocaleTimeString();
+    row.append(time);
+    render(row, item);
+    list.append(row);
+  }
+}
+
+function syncSlider(id, value) {
+  if (value === null || value === undefined || busy.has(id)) return;
+  $(id).value = value;
+  $(id + '-out').textContent = Number(value).toFixed(1);
+}
+
+function render(state) {
+  $('label').textContent = state.label;
+  const hub = $('hub-status');
+  hub.className = 'pill ' + (state.fleet_reachable ? 'online' : 'offline');
+  $('hub-text').textContent = state.fleet_reachable ? 'reachable' : 'unreachable';
+  const [w1, w2] = [state.workers[0], state.workers[1]];
+  setStatus('w1', w1);
+  setStatus('w2', w2);
+  const pir = w1 && w1.pins.find((pin) => pin.direction === 'input');
+  $('w1-pir').textContent = pir ? (pir.high ? 'MOTION' : 'idle') : '-';
+  const room = w1 && w1.room;
+  $('w1-room').textContent = room ? room.temperature_c.toFixed(1) + ' C, ' + room.humidity_percent.toFixed(0) + ' % RH' : '-';
+  if (room) {
+    syncSlider('room-temp', room.temperature_c);
+    syncSlider('room-hum', room.humidity_percent);
+  }
+  syncSlider('w1-cpu', w1 && w1.cpu_celsius);
+  syncSlider('w2-cpu', w2 && w2.cpu_celsius);
+  $('bulb').classList.toggle('lit', state.lamp === true);
+  $('lamp-text').textContent = state.lamp === null ? 'Lamp: unknown' : (state.lamp ? 'Lamp: ON' : 'Lamp: off');
+  $('relay').textContent = state.relay ? state.relay.seconds + ' s from motion to lamp' : 'none yet';
+  if (state.photo) {
+    $('photo-img').hidden = false;
+    const source = '/api/photo?v=' + state.photo.version;
+    if ($('photo-img').getAttribute('src') !== source) $('photo-img').src = source;
+    $('photo-text').textContent = state.photo.worker + ', ' + state.photo.bytes + ' bytes, ' + new Date(state.photo.at).toLocaleTimeString();
+  }
+  fillList('chat', state.chat, (row, item) => row.append(document.createTextNode(item.text)));
+  fillList('log', state.log, (row, item) => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = item.kind;
+    row.append(tag, document.createTextNode(item.text));
+  });
+}
+
+async function refresh() {
+  try {
+    const reply = await fetch('/api/state', {cache: 'no-store'});
+    render(await reply.json());
+  } catch (error) {
+    toast('lost contact with the simulator');
+  }
+}
+
+function wireSlider(id, send) {
+  const slider = $(id);
+  slider.addEventListener('input', () => {
+    busy.add(id);
+    $(id + '-out').textContent = Number(slider.value).toFixed(1);
+  });
+  slider.addEventListener('change', async () => {
+    await send(Number(slider.value));
+    busy.delete(id);
+  });
+}
+
+wireSlider('room-temp', (value) => post('room', {temperature_c: value}));
+wireSlider('room-hum', (value) => post('room', {humidity_percent: value}));
+wireSlider('w1-cpu', (value) => post('cpu', {worker: 'worker-1', celsius: value}));
+wireSlider('w2-cpu', (value) => post('cpu', {worker: 'worker-2', celsius: value}));
+$('motion').addEventListener('click', () => post('motion'));
+$('photo').addEventListener('click', () => post('photo'));
+$('lamp-on').addEventListener('click', () => post('lamp', {on: true}));
+$('lamp-off').addEventListener('click', () => post('lamp', {on: false}));
+
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

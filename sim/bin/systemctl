@@ -1,0 +1,8 @@
+#!/bin/sh
+if [ "$1" = restart ] && [ "$2" = monty-hw ]; then
+    touch /tmp/sim/restart-requested
+    kill "$(cat /tmp/sim/monty-hw.pid)"
+    exit 0
+fi
+echo "systemctl: only 'restart monty-hw' exists in the simulator" >&2
+exit 1
