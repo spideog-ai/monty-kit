@@ -1,0 +1,10 @@
+[hw.server]
+host = "0.0.0.0"
+port = 8765
+cert_file = "/var/lib/monty/tls/cert.pem"
+key_file = "/var/lib/monty/tls/key.pem"
+token_file = "/var/lib/monty/token"
+
+[hw.outputs.17]
+name = "lamp"
+max_on_seconds = 30

@@ -26,6 +26,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | Fleet photo save | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Cass PASS after Sid; `[fleet.photos]` saves JPEGs and returns path, width, height, bytes |
 | M4.1 The four recipes | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Cass PASS after Sid; fleet-check, camera, sensor-switch, two-pi-relay |
 | M4.2 Model evals | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Local runner scores both presets. A preset passes at 18 of 20. |
+| Dev simulator: a hub and two virtual Pis in Docker, real fleet and hw code, fake hardware edge | Built | [#4](https://github.com/spideog-ai/monty-kit/pull/4) | `python -m sim check` passes all assertions; see sim/README.md |
 
 ## Gates
 

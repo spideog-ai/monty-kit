@@ -1,0 +1,14 @@
+HUB = "hub"
+WORKERS = ("worker-1", "worker-2")
+PIR_WORKER = "worker-1"
+LAMP_WORKER = "worker-2"
+PIR_PIN = 27
+LAMP_PIN = 17
+LAMP_PULSE_SECONDS = 20
+CONTROL_PORT = 8790
+DASHBOARD_PORT = 8780
+AGENT_PORT = 18789
+FLEET_PORT = 8767
+WORKER_PORT = 8765
+PROJECT = "monty-sim"
+SIM_LABEL = "Simulated hardware, scripted agent"

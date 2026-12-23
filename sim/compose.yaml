@@ -1,0 +1,57 @@
+name: monty-sim
+
+x-node: &node
+  image: monty-sim:${SIM_ARCH:-amd64}
+  platform: ${SIM_PLATFORM:-linux/amd64}
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  hub:
+    <<: *node
+    build:
+      context: ..
+      dockerfile: sim/Dockerfile
+      labels:
+        monty-sim.source: ${SIM_SOURCE:-unknown}
+    hostname: hub
+    entrypoint: ["/app/sim/entrypoint-hub.sh"]
+    environment:
+      SIM_NODE: hub
+    ports:
+      - "127.0.0.1:8780:8780"
+    networks:
+      sim:
+        aliases: [hub.local]
+
+  worker-1:
+    <<: *node
+    pull_policy: never
+    hostname: worker-1
+    entrypoint: ["/app/sim/entrypoint-worker.sh"]
+    environment:
+      SIM_NODE: worker-1
+    mem_limit: 512m
+    networks:
+      sim:
+        aliases: [worker-1.local]
+
+  worker-2:
+    <<: *node
+    pull_policy: never
+    hostname: worker-2
+    entrypoint: ["/app/sim/entrypoint-worker.sh"]
+    environment:
+      SIM_NODE: worker-2
+    mem_limit: 512m
+    networks:
+      sim:
+        aliases: [worker-2.local]
+
+networks:
+  sim:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.0.2.0/24
