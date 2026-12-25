@@ -1,0 +1,32 @@
+[Unit]
+Description=monty-fleet hub service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=monty
+Group=monty
+ExecStart=/opt/monty/venv/bin/monty-fleet --config /etc/monty/monty.toml
+LoadCredentialEncrypted=monty-fleet-token:/etc/monty/creds/monty-fleet-token.cred
+StateDirectory=monty
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+[Unit]
+Description=monty-hw worker tool server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=monty
+Group=monty
+ExecStart=/opt/monty/venv/bin/monty-hw --config /etc/monty/monty.toml
+StateDirectory=monty
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -83,3 +83,17 @@ def test_a_named_credential_is_read_instead_of_the_worker_one(tmp_path: Path) ->
     environment = {"CREDENTIALS_DIRECTORY": str(credentials)}
     assert load_token(None, environment, credential="monty-fleet-token") == "fleet"
     assert load_token(None, environment) == "worker"
+
+
+def test_an_unreadable_token_file_says_to_use_sudo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    token_file = tmp_path / "token"
+    token_file.write_text("abc")
+
+    def deny(self: Path, *args: object, **kwargs: object) -> str:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "read_text", deny)
+    with pytest.raises(TokenError, match="run with sudo: token files are 0600 monty"):
+        load_token(token_file, {})

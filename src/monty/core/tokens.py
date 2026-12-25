@@ -40,6 +40,10 @@ def load_token(
 def _read(path: Path) -> str:
     try:
         text = path.read_text(encoding="utf-8")
+    except PermissionError as error:
+        raise TokenError(
+            f"cannot read token file {path}: run with sudo: token files are 0600 monty"
+        ) from error
     except (OSError, UnicodeDecodeError) as error:
         raise TokenError(f"cannot read token file {path}") from error
     token = text.strip()

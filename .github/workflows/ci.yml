@@ -29,3 +29,33 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run pyright
       - run: uv run pytest
+
+  installer:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+          enable-cache: true
+      - name: shellcheck
+        run: docker run --rm -v "$PWD:/mnt" koalaman/shellcheck@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d install/*.sh scripts/*.sh
+      - name: build the installer tarball
+        run: scripts/build-installer-tarball.sh dist
+      - name: installer dry run from the tarball on Trixie arm64
+        run: |
+          for role in worker hub; do
+            docker run --rm --platform linux/arm64 -v "$PWD:/src:ro" debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c bash -c 'bash /src/install/install.sh --role "$1" --tarball /src/dist/monty-kit-*.tar.gz --sums /src/dist/SHA256SUMS --dry-run' _ "$role"
+          done
+      - name: uninstall dry runs on Trixie arm64
+        run: |
+          for flags in "" "--purge"; do
+            docker run --rm --platform linux/arm64 -v "$PWD:/src:ro" debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c bash -c 'bash /src/install/uninstall.sh $1 --dry-run' _ "$flags"
+          done
+      - name: staged install and uninstall with --root
+        run: |
+          uv sync --locked
+          uv run pytest tests/unit/test_installer.py

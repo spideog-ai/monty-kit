@@ -19,7 +19,7 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M3.2 pairing: code, hub /pair, worker join, revoke, CLI | Merged in #3 | | |
 | M3.3 monty-fleet service: proxy, heartbeats, revoke retry | Merged in #3 | | |
 | M3.4 watchers and event intake (ADR-0001) | Merged in #3 | | |
-| M3.5 Installer and uninstaller, systemd units, systemd-creds | Skipped | | No container runtime for the arm64 Trixie dry run |
+| M3.5 Installer and uninstaller, systemd units, systemd-creds | Built | | Cass PASS: shellcheck clean; real worker and hub installs, a rerun, a hub-worker join and uninstall with and without --purge pass in amd64 Trixie containers; 1054 tests, ruff and pyright clean. The arm64 dry run runs in CI only. |
 | M3.6 `monty nodes` and `monty doctor` | Merged in #3 | | |
 | M4.5 G5 checklist | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Documentation only; hardware matrix and prompt-injection check |
 | Fleet alerts | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Offline, back-online and hot alerts; unplug reported within 2 minutes |
