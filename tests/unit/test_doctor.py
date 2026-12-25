@@ -2,6 +2,7 @@ import copy
 import hmac
 import json
 import os
+import pwd
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -448,3 +449,40 @@ def test_cli_doctor_takes_an_env_file(
     )
     assert cli.main(doctor_command(world, "--env-file", str(env_file))) == 0
     assert capsys.readouterr().out.strip() == "no problems found"
+
+
+def test_a_worker_config_without_fleet_has_no_mcp_token_finding(world: World) -> None:
+    world.set_fleet(key_file=None, cert_file=None, mcp_token_file=None)
+    assert "fleet-mcp-token-unset" not in {f.id for f in world.run()}
+
+
+def test_a_hub_config_without_the_mcp_token_still_fires(world: World) -> None:
+    world.set_fleet(mcp_token_file=None)
+    assert "fleet-mcp-token-unset" in {f.id for f in world.run()}
+
+
+def test_root_expects_the_service_user_to_own_the_private_files(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Entry:
+        pw_uid = 999
+
+    monkeypatch.setattr(os, "getuid", lambda: 0)
+    monkeypatch.setattr(pwd, "getpwnam", lambda name: Entry())
+    assert doctor.expected_owner_uid() == 999
+
+
+def test_root_without_a_service_user_expects_root(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def missing(name: str) -> object:
+        raise KeyError(name)
+
+    monkeypatch.setattr(os, "getuid", lambda: 0)
+    monkeypatch.setattr(pwd, "getpwnam", missing)
+    assert doctor.expected_owner_uid() == 0
+
+
+def test_a_normal_user_expects_their_own_uid(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(os, "getuid", lambda: 1234)
+    assert doctor.expected_owner_uid() == 1234

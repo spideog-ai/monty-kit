@@ -35,6 +35,7 @@ DEFAULT_CONFIG_PATH = "/etc/monty/monty.toml"
 WORKER_SERVICE = "monty-hw"
 FLEET_CREDENTIAL = "monty-fleet-token"
 RESTART_TIMEOUT_SECONDS = 30
+WRAPPER_RESTARTS_ENV = "MONTY_WRAPPER_RESTARTS"
 
 
 class CliError(Exception):
@@ -160,6 +161,8 @@ def _join(config: MontyConfig, arguments: argparse.Namespace) -> int:
 
 
 def _restart_worker() -> None:
+    if os.environ.get(WRAPPER_RESTARTS_ENV) == "1":
+        return
     try:
         subprocess.run(
             ["systemctl", "restart", WORKER_SERVICE],

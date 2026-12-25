@@ -157,6 +157,10 @@ def load_config(path: str | Path) -> MontyConfig:
     location = Path(path)
     try:
         text = location.read_text(encoding="utf-8")
+    except PermissionError as error:
+        raise ConfigError(
+            f"cannot read config {location}: run with sudo: token files are 0600 monty"
+        ) from error
     except (OSError, UnicodeDecodeError) as error:
         raise ConfigError(f"cannot read config {location}: {error}") from error
     try:

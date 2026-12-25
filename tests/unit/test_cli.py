@@ -1,6 +1,7 @@
 import json
 import os
 import stat
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -204,3 +205,59 @@ def test_revoke_force_leaves_live_records_alone(
     [record] = Registry(tmp_path / "fleet" / "workers.json").records()
     assert record.state == "paired"
     assert "worker-1" in capsys.readouterr().err
+
+
+def test_an_unreadable_config_says_to_use_sudo(
+    config_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def deny(self: Path, *args: object, **kwargs: object) -> str:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "read_text", deny)
+    assert run(config_path, "nodes") == 1
+    assert "run with sudo: token files are 0600 monty" in capsys.readouterr().err
+
+
+def test_an_unreadable_token_says_to_use_sudo(
+    config_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    token = config_path.parent / "mcp-token"
+    token.write_text("secret")
+    config_path.write_text(
+        config_path.read_text().replace(
+            "[fleet]", f'[fleet]\nmcp_token_file = "{token}"', 1
+        )
+    )
+    real = Path.read_text
+
+    def deny(self: Path, *args: object, **kwargs: object) -> str:
+        if self == token:
+            raise PermissionError(13, "Permission denied")
+        return real(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Path, "read_text", deny)
+    assert run(config_path, "nodes") == 1
+    assert "run with sudo: token files are 0600 monty" in capsys.readouterr().err
+
+
+def test_the_restart_message_is_quiet_when_the_wrapper_restarts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[object] = []
+
+    def fail(*args: object, **kwargs: object) -> None:
+        calls.append(args)
+        raise OSError("no systemctl")
+
+    monkeypatch.setattr(subprocess, "run", fail)
+    monkeypatch.setenv(cli.WRAPPER_RESTARTS_ENV, "1")
+    cli._restart_worker()
+    assert calls == []
+    assert capsys.readouterr().err == ""
+    monkeypatch.delenv(cli.WRAPPER_RESTARTS_ENV)
+    cli._restart_worker()
+    assert "restart monty-hw yourself" in capsys.readouterr().err

@@ -4,6 +4,7 @@ import hmac
 import ipaddress
 import json
 import os
+import pwd
 import re
 import stat
 from collections.abc import Iterator, Mapping
@@ -11,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from monty.core.config import MontyConfig, is_loopback_http_url
+from monty.core.config import FleetConfig, MontyConfig, is_loopback_http_url
 
 ENV_REFERENCE = re.compile(r"^(Bearer )?\$\{[A-Z][A-Z0-9_]*\}$")
 VARIABLE_REFERENCE = re.compile(r"^\$\{([A-Z][A-Z0-9_]*)\}$")
@@ -24,6 +25,7 @@ SECRET_SHAPES = [
     re.compile(r"[A-Za-z0-9+/_-]{40,}={0,2}"),
 ]
 PRIVATE_FILE_MODE = 0o600
+SERVICE_USER = "monty"
 DEFAULT_OPENCLAW_PATH = "~/.openclaw/openclaw.json"
 LITERAL_SECRET_ID = "openclaw-literal-secret"
 PRIVATE_FILE_SLUGS = (
@@ -296,6 +298,10 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
+def fleet_configured(fleet: FleetConfig) -> bool:
+    return fleet.cert_file is not None or fleet.key_file is not None
+
+
 def config_findings(config: MontyConfig) -> list[Finding]:
     found: list[Finding] = []
     fleet = config.fleet
@@ -307,7 +313,7 @@ def config_findings(config: MontyConfig) -> list[Finding]:
                 'set it to "127.0.0.1"',
             )
         )
-    if fleet.mcp_token_file is None:
+    if fleet_configured(fleet) and fleet.mcp_token_file is None:
         found.append(
             Finding(
                 "fleet-mcp-token-unset",
@@ -392,6 +398,16 @@ def file_findings(config: MontyConfig, uid: int) -> list[Finding]:
     return found
 
 
+def expected_owner_uid() -> int:
+    uid = os.getuid()
+    if uid != 0:
+        return uid
+    try:
+        return pwd.getpwnam(SERVICE_USER).pw_uid
+    except KeyError:
+        return uid
+
+
 def run_doctor(
     openclaw_path: Path,
     env_file: Path | None,
@@ -432,7 +448,7 @@ def run_doctor(
         if env_ok:
             found.extend(token_findings(openclaw, variables))
     found.extend(config_findings(config))
-    found.extend(file_findings(config, os.getuid() if uid is None else uid))
+    found.extend(file_findings(config, expected_owner_uid() if uid is None else uid))
     return found
 
 
