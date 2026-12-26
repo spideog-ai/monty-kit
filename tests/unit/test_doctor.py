@@ -461,6 +461,27 @@ def test_a_hub_config_without_the_mcp_token_still_fires(world: World) -> None:
     assert "fleet-mcp-token-unset" in {f.id for f in world.run()}
 
 
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [(None, set()), ("{broken", {"openclaw-config-unreadable"})],
+)
+def test_a_worker_needs_no_openclaw_config_but_a_broken_one_is_reported(
+    world: World, content: str | None, expected: set[str]
+) -> None:
+    world.set_fleet(key_file=None, cert_file=None, mcp_token_file=None)
+    openclaw_path = world.root / "openclaw.json"
+    if content is not None:
+        openclaw_path.write_text(content)
+    findings = doctor.run_doctor(
+        openclaw_path=openclaw_path,
+        env_file=None,
+        config=world.config,
+        environ={},
+        uid=os.getuid(),
+    )
+    assert {finding.id for finding in findings} == expected
+
+
 def test_root_expects_the_service_user_to_own_the_private_files(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
