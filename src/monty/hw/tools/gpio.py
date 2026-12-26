@@ -15,6 +15,7 @@ class OutputState(BaseModel):
     pin: int
     name: str
     on: bool
+    off_after_seconds: float | None = None
 
 
 class InputState(BaseModel):
@@ -46,7 +47,12 @@ class GpioTools:
         else:
             self._limiter.disarm(pin)
             line.off()
-        return OutputState(pin=pin, name=allowed.name, on=on)
+        return OutputState(
+            pin=pin,
+            name=allowed.name,
+            on=on,
+            off_after_seconds=allowed.max_on_seconds if on else None,
+        )
 
     def read_input(self, pin: int) -> InputState:
         try:
@@ -69,7 +75,9 @@ class GpioTools:
         line = self._backend.output_line(pin)
         line.on()
         self._limiter.arm(pin, seconds, line.off)
-        return OutputState(pin=pin, name=allowed.name, on=True)
+        return OutputState(
+            pin=pin, name=allowed.name, on=True, off_after_seconds=seconds
+        )
 
 
 def register(

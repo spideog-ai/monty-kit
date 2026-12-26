@@ -31,6 +31,14 @@ Add `OPENROUTER_API_KEY=...` to `~/.openclaw/.env` with an editor, so the key st
 
 ## 3. Start the Gateway and connect a chat
 
+For Discord, install the plugin first, at the same version as OpenClaw:
+
+```sh
+openclaw plugins install "@openclaw/discord@$(cat hub/openclaw/VERSION)"
+```
+
+Then start the Gateway:
+
 ```sh
 openclaw gateway install
 sudo loginctl enable-linger "$(whoami)"
