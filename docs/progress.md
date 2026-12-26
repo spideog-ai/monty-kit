@@ -21,7 +21,12 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M3.4 watchers and event intake (ADR-0001) | Merged in #3 | | |
 | M3.5 Installer and uninstaller, systemd units, systemd-creds | Merged in #5 | [#5](https://github.com/spideog-ai/monty-kit/pull/5) | Cass PASS: shellcheck clean; real worker and hub installs, a rerun, a hub-worker join and uninstall with and without --purge pass in amd64 Trixie containers; 1054 tests, ruff and pyright clean. The arm64 dry run passed in CI. |
 | M3.6 `monty nodes` and `monty doctor` | Merged in #3 | | |
-| M4.3 `release.yml`: wheel, installer tarball and scripts, SHA256SUMS, attestations, version 0.1.0rc1 | Built | [#6](https://github.com/spideog-ai/monty-kit/pull/6) | 1066 tests, ruff, pyright, actionlint and shellcheck clean; local assets verify and dry-run install in a Trixie container. The workflow first runs when the maintainer pushes `v0.1.0-rc1`. |
+| M4.3 `release.yml`: wheel, installer tarball and scripts, SHA256SUMS, attestations, version 0.1.0rc1 | Merged in #6 | [#6](https://github.com/spideog-ai/monty-kit/pull/6) | 1066 tests, ruff, pyright, actionlint and shellcheck clean; local assets verify and dry-run install in a Trixie container. The workflow first runs when the maintainer pushes `v0.1.0-rc1`. |
+| Installer fetches a pinned `uv` on a fresh Pi | Built | [#7](https://github.com/spideog-ai/monty-kit/pull/7) | Clean Trixie amd64 container without `uv`: hub install, rerun, uninstall |
+| Gate checklists G1, G3, G4; G2 and G5 updated | Built | [#8](https://github.com/spideog-ai/monty-kit/pull/8) | Documentation only; not yet run on hardware |
+| `monty-hw` unit starts where `lgpio` can write | Built | [#9](https://github.com/spideog-ai/monty-kit/pull/9) | Failure reproduced and fixed in a Trixie container |
+| M5.1 security notes page (README is the maintainer's) | Draft for the maintainer | | `docs/security.md` |
+| M5.2 prices and links | Partly done | | Rechecked 26 Dec; 15 pages need a browser; the element14 7.5-minute figure is unconfirmed |
 | M4.5 G5 checklist | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Documentation only; hardware matrix and prompt-injection check |
 | Fleet alerts | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Offline, back-online and hot alerts; unplug reported within 2 minutes |
 | Fleet photo save | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Cass PASS after Sid; `[fleet.photos]` saves JPEGs and returns path, width, height, bytes |
