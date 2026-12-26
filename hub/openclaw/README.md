@@ -15,6 +15,9 @@ Pick one, copy it to `~/.openclaw/openclaw.json` and run `openclaw config valida
 - Exec mode is `allowlist` with no safe binaries. The allowlist itself lives in OpenClaw's separate exec-approvals file and starts empty.
 - No bundled skills, no ClawHub templates, no uploaded skill archives, and auto-update off.
 - Web and browser tools are denied. Without this, `openclaw security audit` reports a critical finding for the default model.
+- OpenClaw's own `nodes` tool is denied. monty-kit does not use OpenClaw nodes, and the model otherwise picks it for camera requests and then asks you to approve.
+- The agent gets only monty-fleet's tools plus `message`, `read`, `view_image` and `automations`. With OpenClaw's full set it has a terminal and file writing, and it misses the camera about one time in five.
+- Only the plugins monty-kit needs may load. Without a list, `openclaw security audit` reports a critical finding once the Discord plugin is installed. Add any other plugin you install to `plugins.allow`.
 - Web search is off. Without this, OpenClaw installs an unpinned Perplexity plugin by itself when an OpenRouter key is present.
 - Vision model for `view_image` (ADR-0004), with a fallback.
 
