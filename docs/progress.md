@@ -19,14 +19,15 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | M3.2 pairing: code, hub /pair, worker join, revoke, CLI | Merged in #3 | | |
 | M3.3 monty-fleet service: proxy, heartbeats, revoke retry | Merged in #3 | | |
 | M3.4 watchers and event intake (ADR-0001) | Merged in #3 | | |
-| M3.5 Installer and uninstaller, systemd units, systemd-creds | Built | | Cass PASS: shellcheck clean; real worker and hub installs, a rerun, a hub-worker join and uninstall with and without --purge pass in amd64 Trixie containers; 1054 tests, ruff and pyright clean. The arm64 dry run runs in CI only. |
+| M3.5 Installer and uninstaller, systemd units, systemd-creds | Merged in #5 | [#5](https://github.com/spideog-ai/monty-kit/pull/5) | Cass PASS: shellcheck clean; real worker and hub installs, a rerun, a hub-worker join and uninstall with and without --purge pass in amd64 Trixie containers; 1054 tests, ruff and pyright clean. The arm64 dry run passed in CI. |
 | M3.6 `monty nodes` and `monty doctor` | Merged in #3 | | |
+| M4.3 `release.yml`: wheel, installer tarball and scripts, SHA256SUMS, attestations, version 0.1.0rc1 | Built | | 1066 tests, ruff, pyright, actionlint and shellcheck clean; local assets verify and dry-run install in a Trixie container. The workflow first runs when the maintainer pushes `v0.1.0-rc1`. |
 | M4.5 G5 checklist | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Documentation only; hardware matrix and prompt-injection check |
 | Fleet alerts | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Offline, back-online and hot alerts; unplug reported within 2 minutes |
 | Fleet photo save | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Cass PASS after Sid; `[fleet.photos]` saves JPEGs and returns path, width, height, bytes |
 | M4.1 The four recipes | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Cass PASS after Sid; fleet-check, camera, sensor-switch, two-pi-relay |
 | M4.2 Model evals | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Local runner scores both presets. A preset passes at 18 of 20. |
-| Dev simulator: a hub and two virtual Pis in Docker, real fleet and hw code, fake hardware edge | Built | [#4](https://github.com/spideog-ai/monty-kit/pull/4) | `python -m sim check` passes all assertions; see sim/README.md |
+| Dev simulator: a hub and two virtual Pis in Docker, real fleet and hw code, fake hardware edge | Merged in #4 | [#4](https://github.com/spideog-ai/monty-kit/pull/4) | `python -m sim check` passes all assertions; see sim/README.md |
 
 ## Gates
 

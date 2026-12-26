@@ -18,6 +18,6 @@ cp install/systemd/*.service "$work/systemd/"
 version="$(basename "$work"/*.whl | cut -d- -f2)"
 tarball="$out/monty-kit-$version.tar.gz"
 tar -C "$work" -czf "$tarball" "$(basename "$work"/*.whl)" requirements.txt systemd
-cp "$work"/*.whl "$out/"
-(cd "$out" && sha256sum "$(basename "$tarball")" "$(basename "$work"/*.whl)" >SHA256SUMS)
+cp "$work"/*.whl install/install.sh install/uninstall.sh "$out/"
+(cd "$out" && sha256sum "$(basename "$tarball")" "$(basename "$work"/*.whl)" install.sh uninstall.sh >SHA256SUMS)
 echo "wrote $tarball and $out/SHA256SUMS"
