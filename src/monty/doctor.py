@@ -302,6 +302,12 @@ def fleet_configured(fleet: FleetConfig) -> bool:
     return fleet.cert_file is not None or fleet.key_file is not None
 
 
+def worker_only(config: MontyConfig) -> bool:
+    return config.hw.server.token_file is not None and not fleet_configured(
+        config.fleet
+    )
+
+
 def config_findings(config: MontyConfig) -> list[Finding]:
     found: list[Finding] = []
     fleet = config.fleet
@@ -436,13 +442,14 @@ def run_doctor(
             raise ValueError("not a JSON object")
         openclaw = cast("dict[str, Any]", document)
     except (OSError, UnicodeDecodeError, ValueError) as error:
-        found.append(
-            Finding(
-                "openclaw-config-unreadable",
-                f"cannot read OpenClaw config {openclaw_path}: {_reason(error)}",
-                "pass --openclaw PATH to a valid JSON config",
+        if not (isinstance(error, FileNotFoundError) and worker_only(config)):
+            found.append(
+                Finding(
+                    "openclaw-config-unreadable",
+                    f"cannot read OpenClaw config {openclaw_path}: {_reason(error)}",
+                    "pass --openclaw PATH to a valid JSON config",
+                )
             )
-        )
     else:
         found.extend(openclaw_findings(openclaw))
         if env_ok:
