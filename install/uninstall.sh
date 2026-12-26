@@ -92,4 +92,4 @@ else
   echo "done: monty units, $PREFIX and $BIN_LINK are removed"
   echo "kept: $CONFIG_DIR, $STATE_DIR and the $SERVICE_USER user; run with --purge to remove them"
 fi
-echo "left in place: apt packages (python3-venv, and on workers python3-picamera2 and python3-lgpio)"
+echo "left in place: apt packages (python3-venv, curl, ca-certificates, and on workers python3-picamera2 and python3-lgpio)"
