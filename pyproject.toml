@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "monty-kit"
-version = "0.0.0"
+version = "0.1.0rc1"
 description = "Run Raspberry Pi hardware from an AI agent over MCP"
 readme = "README.md"
 requires-python = ">=3.13"

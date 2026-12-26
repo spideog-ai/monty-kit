@@ -4,18 +4,23 @@
 
 ## From the release tarball
 
-Download `monty-kit-<version>.tar.gz` and `SHA256SUMS` from the release into one directory, then:
+Download `monty-kit-<version>.tar.gz`, `install.sh`, `uninstall.sh` and `SHA256SUMS` from the [release](https://github.com/spideog-ai/monty-kit/releases) into one directory. Check them, then install one role:
 
 ```sh
-sudo bash install/install.sh --role worker --tarball monty-kit-<version>.tar.gz
-sudo bash install/install.sh --role hub --tarball monty-kit-<version>.tar.gz
+sha256sum -c --ignore-missing SHA256SUMS
+sudo bash install.sh --role worker --tarball monty-kit-<version>.tar.gz
+sudo bash install.sh --role hub --tarball monty-kit-<version>.tar.gz
 ```
 
 The script checks the tarball against `SHA256SUMS` (beside it, or pass `--sums FILE`) and stops on a mismatch. Add `--dry-run` to print every action and change nothing. Rerunning updates the install and keeps the config, certificate and tokens.
 
-Build the tarball yourself with `scripts/build-installer-tarball.sh`. It writes the tarball, the wheel and `SHA256SUMS` to `dist/`.
+Build the tarball yourself with `scripts/build-installer-tarball.sh`. It writes the tarball, the wheel, both scripts and `SHA256SUMS` to `dist/`.
 
-Remove it with `install/uninstall.sh`. It keeps `/etc/monty`, `/var/lib/monty` and the `monty` user unless you add `--purge`. Both accept `--dry-run`.
+To also check that a download was built by this repository's release workflow, run `gh attestation verify <file> --repo spideog-ai/monty-kit`.
+
+The cloud-init example in `install/cloud-init/user-data.example` needs the tag (such as `v0.1.0-rc1`) for `TAG`, the version (such as `0.1.0rc1`) for `VERSION`, and the `install.sh` line of `SHA256SUMS` for `REPLACE_WITH_SHA256`. The example does not install `uv`, so on a fresh card it stops until you add a step that does.
+
+Remove it with `uninstall.sh`. It keeps `/etc/monty`, `/var/lib/monty` and the `monty` user unless you add `--purge`. Both accept `--dry-run`.
 
 ## The `monty` command and why it is a wrapper
 
