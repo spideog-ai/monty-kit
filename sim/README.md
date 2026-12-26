@@ -52,7 +52,7 @@ The simulator shortens the fleet timers so it runs fast: heartbeat 2 s, call tim
 
 ## What it cannot prove
 
-Real GPIO electrics, I2C wiring, the camera module, the Pi OS install and systemd units, mDNS, Wi-Fi, power, timing and memory on a 512MB board, and how a real model behaves. It does not replace gates G1 to G5. Label any recording made with it as simulated.
+Real GPIO electrics, I2C wiring, the camera module, the Pi OS install and systemd units, mDNS, Wi-Fi, power, timing and memory on a 512MB board, and how a real model behaves. It does not replace testing on real Pis. Label any recording made with it as simulated.
 
 ## Safety
 

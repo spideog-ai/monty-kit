@@ -5,9 +5,9 @@ Date: 2026-12-18
 
 ## Context
 
-monty-fleet holds the worker registry. It sends heartbeats every 15 s by default (offline after 60 s), serves the pairing endpoint, takes in events and wakes the agent (ADR-0001). Gate G3 needs an offline worker reported within 2 minutes. That needs a process that is always running, whether or not anyone is chatting.
+monty-fleet holds the worker registry. It sends heartbeats every 15 s by default (offline after 60 s), serves the pairing endpoint, takes in events and wakes the agent (ADR-0001). An offline worker has to be reported within 2 minutes. That needs a process that is always running, whether or not anyone is chatting.
 
-The plan said OpenClaw would start monty-fleet as a stdio MCP server. IMPLEMENTATION.md proposed a systemd service instead. The open question was whether a stdio MCP server stays alive between OpenClaw sessions.
+The plan said OpenClaw would start monty-fleet as a stdio MCP server. The implementation plan proposed a systemd service instead. The open question was whether a stdio MCP server stays alive between OpenClaw sessions.
 
 OpenClaw 2026.12.14 does the following with stdio MCP servers:
 
@@ -27,7 +27,7 @@ So a stdio monty-fleet would run as several copies, one for each session. No cop
 
 ## Decision
 
-Use option 2, as IMPLEMENTATION.md proposed.
+Use option 2.
 
 - `monty-fleet.service` runs at boot. It serves MCP on `127.0.0.1:8766` and pairing on port 8767 on the LAN.
 - The OpenClaw config has `mcp.servers.monty-fleet` with `url: "http://127.0.0.1:8766/mcp"` and `transport: "streamable-http"`. A bearer token goes in `headers` as `Bearer ${MONTY_FLEET_TOKEN}`. Header values are plain strings that take `${VAR}` environment substitution; OpenClaw's SecretRef objects are not accepted there.

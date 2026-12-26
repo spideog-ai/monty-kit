@@ -42,7 +42,7 @@ The image path does not rely on MCP image content:
 2. `take_photo` returns that path in its structured result.
 3. The recipe prompt tells the agent to call `view_image` on the path for the description, and the `message` tool to send the photo.
 
-If G2 shows `view_image` cannot read the path, use option 4 for v0.1.
+If a test on hardware shows `view_image` cannot read the path, use option 4 for v0.1.
 
 ## Consequences
 
@@ -60,7 +60,7 @@ If G2 shows `view_image` cannot read the path, use option 4 for v0.1.
 - Scaleway prices for gemma-4 were not read. Its pricing and docs pages block automated fetches, so the model list was read from Scaleway's docs source on GitHub.
 - It is not confirmed that `view_image` and `message` accept a workspace path written by another process.
 
-To confirm on hardware, at G2:
+To confirm on hardware:
 
 1. Take 20 photos of the recipe scenes.
 2. Run `view_image` through each preset and score the descriptions by hand.

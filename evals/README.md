@@ -2,7 +2,7 @@
 
 `prompts.json` is the script: 20 prompts, shared by every preset. A preset passes when at least 18 of the 20 calls are correct. Each preset has its own transcript and its own score.
 
-`monty eval` scores a transcript file on disk. It never contacts a model provider, and scoring does not read the monty config. A live score is for the maintainer, on the hub, with a transcript captured from that run.
+`monty eval` scores a transcript file on disk. It never contacts a model provider, and scoring does not read the monty config. For a live score, run it on the hub with a transcript captured from that run.
 
 ```
 monty eval --transcript PATH [--transcript PATH ...] [--prompts PATH] [--presets-dir PATH]

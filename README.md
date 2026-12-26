@@ -25,7 +25,7 @@ One Raspberry Pi runs an AI agent. The others give it a camera, sensors and swit
 </p>
 
 > [!WARNING]
-> monty-kit is a release candidate. It passes its tests in containers, and it has not been through its [hardware gates](docs/progress.md#gates) on real Pis yet.
+> monty-kit is a release candidate. It passes its tests in containers, and it has not been tested on real Pis yet.
 
 ![The simulator dashboard: a hub and two simulated Pis, with motion on one switching a lamp on the other](assets/dashboard.png)
 
@@ -96,11 +96,11 @@ Pair each worker. `sudo monty pair` on the hub prints six words, which you type 
 sudo monty join hub.local <six words> --name worker-1
 ```
 
-The installer does not set up OpenClaw or the recipes yet. [Gate G1](docs/gates/G1.md) walks through that by hand. More detail is in [docs/install.md](docs/install.md).
+The installer does not set up OpenClaw or the recipes yet. [Setting up OpenClaw](docs/openclaw.md) walks through that by hand. More detail is in [docs/install.md](docs/install.md).
 
 ## What it costs to run
 
-The model is hosted, so a 4GB hub is enough. With the default `gpt-oss-120b` through OpenRouter, 50 tasks a day comes to about $0.70 a month on the DeepInfra host. That is an estimate from prices checked on 26 December 2026, and [other hosts cost more or less](docs/PLAN.md). Set a spend limit on your API key.
+The model is hosted, so a 4GB hub is enough. With the default `gpt-oss-120b` through OpenRouter, 50 tasks a day comes to about $0.70 a month on the DeepInfra host. That is an estimate from prices checked on 26 December 2026, and [other hosts cost more or less](docs/hardware.md). Set a spend limit on your API key.
 
 ## Safety
 

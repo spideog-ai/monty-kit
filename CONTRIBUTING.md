@@ -27,4 +27,4 @@ To try a change end to end, use the [simulator](sim/README.md).
 
 ## Hardware reports
 
-The most useful thing you can send right now is a result from a real Pi. Follow a checklist in [docs/gates](docs/gates) and open an issue with what passed and what failed.
+The most useful thing you can send right now is a result from a real Pi. Install it, try a [recipe](recipes/README.md), and open an issue with what worked and what did not.
