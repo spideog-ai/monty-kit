@@ -27,6 +27,8 @@ One row per batch from [IMPLEMENTATION.md](IMPLEMENTATION.md). Updated in each b
 | `monty-hw` unit starts where `lgpio` can write | Built | [#9](https://github.com/spideog-ai/monty-kit/pull/9) | Failure reproduced and fixed in a Trixie container |
 | `monty doctor` passes on a worker | Built | [#11](https://github.com/spideog-ai/monty-kit/pull/11) | Unit tests and a worker config run |
 | Hub config denies web and browser tools so the OpenClaw audit passes | Built | [#12](https://github.com/spideog-ai/monty-kit/pull/12) | 0 critical on the pinned release in a Trixie container |
+| `v0.1.0-rc1` published | Done | | Release run: build, publish and verify green; assets verified again after download |
+| G1 rehearsal in a container, without chat channel or Pi | Done | [#13](https://github.com/spideog-ai/monty-kit/pull/13) | Hub install from rc1, OpenClaw 2026.12.14, real `gpt-oss-120b` calls, `fleet_status`, audit 0 critical, `doctor` clean. The G1 gate is still open. |
 | M5.1 security notes page (README is the maintainer's) | Draft for the maintainer | [#10](https://github.com/spideog-ai/monty-kit/pull/10) | `docs/security.md` |
 | M5.2 prices and links | Partly done | [#10](https://github.com/spideog-ai/monty-kit/pull/10) | Rechecked 26 Dec; 15 pages need a browser; the element14 7.5-minute figure is unconfirmed |
 | M4.5 G5 checklist | Merged in #3 | [#3](https://github.com/spideog-ai/monty-kit/pull/3) | Documentation only; hardware matrix and prompt-injection check |

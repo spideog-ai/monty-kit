@@ -1,0 +1,12 @@
+name: Feature request
+description: A tool, recipe or sensor you want
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What do you want your Pi to do
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Hardware involved
