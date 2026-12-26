@@ -69,7 +69,7 @@ The hub long-polls each paired worker. It adds no credential on the worker and n
 - It is not confirmed that an isolated hook session sees the MCP tools served by monty-fleet, or that it can read the workspace rule file, without extra config.
 - End-to-end latency, from a PIR edge to the switch on the other Pi, is not measured.
 
-To confirm on hardware: on the Pi 5 hub, with OpenClaw 2026.12.14, enable hooks and run `curl` against `http://127.0.0.1:18789/hooks/agent` with `waitForCompletion: true`. Check that the turn calls a monty-fleet tool and posts to the chat. Then time the PIR-to-relay path at G3.
+To confirm on hardware: on the Pi 5 hub, with OpenClaw 2026.12.14, enable hooks and run `curl` against `http://127.0.0.1:18789/hooks/agent` with `waitForCompletion: true`. Check that the turn calls a monty-fleet tool and posts to the chat. Then time the PIR-to-relay path.
 
 ## Sources
 

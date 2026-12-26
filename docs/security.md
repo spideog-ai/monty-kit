@@ -42,6 +42,6 @@ The hub:
 - Workers expose no shell tool.
 - Outputs work only on pins in the worker's allowlist, and turn off after their maximum on-time.
 - Hub and workers talk over TLS with pinned certificates and a per-worker token.
-- Text from tools, events and photos is data. Prompt injection is still possible, which is why the pin allowlist and on-time limit do not depend on the model. [G5](gates/G5.md) section 7 tests it.
+- Text from tools, events and photos is data. Prompt injection is still possible, which is why the pin allowlist and on-time limit do not depend on the model.
 
 monty-kit sends no telemetry. The model provider receives your chat messages, tool results and any photo the agent looks at.

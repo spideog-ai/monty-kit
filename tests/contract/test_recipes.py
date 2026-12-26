@@ -45,7 +45,7 @@ from monty.hw.unpaired import ForgetRoute
 
 ROOT = Path(__file__).resolve().parents[2]
 RECIPES = ROOT / "recipes"
-PLAN = ROOT / "docs" / "PLAN.md"
+HARDWARE = ROOT / "docs" / "hardware.md"
 RECIPE_NAMES = ("camera", "fleet-check", "sensor-switch", "two-pi-relay")
 QUALIFIED_TOOL = re.compile(r"\b[a-z0-9]+(?:-[a-z0-9]+)*__[a-z_]+\b")
 BARE_TOOL = re.compile(r"[a-z]+(?:_[a-z]+)+")
@@ -247,11 +247,11 @@ def check_pins(recipe_dir: Path) -> None:
         )
 
 
-def plan_prices() -> set[str]:
+def listed_prices() -> set[str]:
     rows = [
         line
-        for line in PLAN.read_text(encoding="utf-8").splitlines()
-        if line.startswith("|") and "| v0.1 |" in line
+        for line in HARDWARE.read_text(encoding="utf-8").splitlines()
+        if line.startswith("|")
     ]
     return {price for row in rows for price in PRICE.findall(row)}
 
@@ -259,7 +259,7 @@ def plan_prices() -> set[str]:
 def check_text_rules(recipe_dir: Path) -> None:
     document = recipe_text(recipe_dir)
     for price in PRICE.findall(document):
-        assert price in plan_prices(), f"{recipe_dir.name}: price {price} not in PLAN"
+        assert price in listed_prices(), f"{recipe_dir.name}: unlisted price {price}"
     for host in LOCAL_NAME.findall(document):
         assert ALLOWED_HOSTS.fullmatch(host), f"{recipe_dir.name}: host {host}"
     for address in IPV4.findall(document):
