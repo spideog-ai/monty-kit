@@ -46,7 +46,11 @@
     "exec": {
       "mode": "allowlist",
       "safeBins": []
-    }
+    },
+    "deny": [
+      "group:web",
+      "browser"
+    ]
   },
   "skills": {
     "allowBundled": [],

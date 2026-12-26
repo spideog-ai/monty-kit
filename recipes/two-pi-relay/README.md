@@ -84,4 +84,8 @@ Messages you can send:
 
 ## Install
 
-The installer copies `prompt.md` to `skills/two-pi-relay/SKILL.md` in the OpenClaw workspace. See `recipes/README.md`.
+Copy the prompt into the OpenClaw workspace on the hub. The installer does not do this.
+
+```sh
+install -D -m 0644 recipes/two-pi-relay/prompt.md ~/.openclaw/workspace/skills/two-pi-relay/SKILL.md
+```

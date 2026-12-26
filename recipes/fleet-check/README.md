@@ -58,4 +58,8 @@ No outputs are involved. The prompt tells the agent never to act on an alert.
 
 ## Install
 
-The installer copies `prompt.md` to `skills/fleet-check/SKILL.md` in the OpenClaw workspace. See `recipes/README.md`.
+Copy the prompt into the OpenClaw workspace on the hub. The installer does not do this.
+
+```sh
+install -D -m 0644 recipes/fleet-check/prompt.md ~/.openclaw/workspace/skills/fleet-check/SKILL.md
+```
