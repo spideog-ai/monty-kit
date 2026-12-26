@@ -64,7 +64,7 @@ To let motion and offline alerts wake the agent, give `monty-fleet` the same hoo
 grep '^MONTY_HOOKS_TOKEN=' ~/.openclaw/.env | cut -d= -f2- | sudo install -m 0600 -o monty -g monty /dev/stdin /var/lib/monty/fleet/hooks-token
 ```
 
-Add this to `/etc/monty/monty.toml`, with `channel` and `to` set for your chat, then run `sudo systemctl restart monty-fleet`:
+Add this to `/etc/monty/monty.toml`, with `channel` and `to` set for your chat (`channel:ID` for a server channel, `user:ID` for a direct message), then run `sudo systemctl restart monty-fleet`:
 
 ```toml
 [fleet.hooks]

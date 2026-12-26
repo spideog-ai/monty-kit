@@ -48,8 +48,8 @@ def test_the_message_is_a_fixed_template() -> None:
     assert event is not None
     assert event_message("worker-a", event) == (
         "Event from worker worker-a: input front-door_1 went rising at "
-        "2026-12-18T10:00:00+00:00. Act on it using the standing rules in the "
-        "workspace recipe file."
+        "2026-12-18T10:00:00+00:00. Before you reply, use skills_read to read "
+        "the skill for events from workers, then do what it says."
     )
 
 

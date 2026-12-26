@@ -22,7 +22,7 @@ Why a skill and not `AGENTS.md`:
 - OpenClaw loads workspace skills from `<workspace>/skills` and gives them the highest precedence. A skill is a folder with a `SKILL.md` that starts with `name` and `description` front matter.
 - `skills.allowBundled` limits only bundled skills. `hub/openclaw/openclaw.json` sets it to an empty list, which turns bundled skills off and leaves workspace skills alone. No ClawHub skill is installed.
 - `AGENTS.md` belongs to the user. A skill can be added and removed without editing it.
-- ADR-0001 sends events into a fresh session and points the agent at the standing rules in the workspace. A skill is listed to every session, and its `description` names the message each recipe answers.
+- ADR-0001 sends events into a fresh session, and the message tells the agent to read the skill for worker events. A skill is listed to every session, and its `description` names the message each recipe answers.
 
 Evidence: the OpenClaw documentation shipped with the npm package, pages `concepts/agent-workspace.md`, `tools/skills.md`, `tools/skills-config.md` and `tools/creating-skills.md`. The pinned version (`hub/openclaw/VERSION`) was not installed when this was written. The pages were read from 2026.11.3 and must be rechecked against the pinned release on the hub.
 

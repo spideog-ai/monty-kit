@@ -99,6 +99,7 @@
         "models": [
           {
             "id": "gpt-oss-120b",
+            "reasoning": true,
             "name": "gpt-oss-120b",
             "input": [
               "text"

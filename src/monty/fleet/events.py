@@ -37,7 +37,8 @@ INITIAL_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
 MESSAGE_TEMPLATE = (
     "Event from worker {worker}: input {pin} went {edge} at {at}. "
-    "Act on it using the standing rules in the workspace recipe file."
+    "Before you reply, use skills_read to read the skill for events from workers, "
+    "then do what it says."
 )
 
 
