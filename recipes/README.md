@@ -15,7 +15,7 @@ Four recipes ship with monty-kit v0.1. Each folder holds:
 
 ## How a recipe reaches the agent
 
-`prompt.md` is an OpenClaw workspace skill. The installer copies each one to `<workspace>/skills/<recipe>/SKILL.md`, where `<workspace>` is the OpenClaw agent workspace (`~/.openclaw/workspace` by default).
+`prompt.md` is an OpenClaw workspace skill. Copy each one to `<workspace>/skills/<recipe>/SKILL.md`, because the monty-kit installer does not. Here `<workspace>` is the OpenClaw agent workspace (`~/.openclaw/workspace` by default).
 
 Why a skill and not `AGENTS.md`:
 

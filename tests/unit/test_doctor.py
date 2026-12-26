@@ -341,6 +341,12 @@ def test_shipped_configs_pass_with_a_matching_environment(
     assert world.run() == []
 
 
+@pytest.mark.parametrize("name", ["openclaw.json", "openclaw.scaleway.json"])
+def test_shipped_configs_deny_web_and_browser_tools(name: str) -> None:
+    shipped = json.loads((OPENCLAW_DIR / name).read_text())
+    assert shipped["tools"]["deny"] == ["group:web", "browser"]
+
+
 def test_violations_for_the_shipped_config_are_empty() -> None:
     shipped = json.loads((OPENCLAW_DIR / "openclaw.json").read_text())
     assert doctor.violations(shipped) == []

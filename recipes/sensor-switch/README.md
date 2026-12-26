@@ -75,4 +75,8 @@ What this means in practice:
 
 ## Install
 
-The installer copies `prompt.md` to `skills/sensor-switch/SKILL.md` in the OpenClaw workspace. See `recipes/README.md`.
+Copy the prompt into the OpenClaw workspace on the hub. The installer does not do this.
+
+```sh
+install -D -m 0644 recipes/sensor-switch/prompt.md ~/.openclaw/workspace/skills/sensor-switch/SKILL.md
+```
