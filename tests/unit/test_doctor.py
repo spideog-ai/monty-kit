@@ -345,6 +345,14 @@ def test_shipped_configs_pass_with_a_matching_environment(
 def test_shipped_configs_deny_web_and_browser_tools(name: str) -> None:
     shipped = json.loads((OPENCLAW_DIR / name).read_text())
     assert shipped["tools"]["deny"] == ["group:web", "browser", "nodes"]
+    assert shipped["tools"]["allow"] == [
+        "bundle-mcp",
+        "message",
+        "read",
+        "view_image",
+        "automations",
+    ]
+    assert "discord" in shipped["plugins"]["allow"]
     assert shipped["tools"]["web"]["search"] == {"enabled": False}
 
 

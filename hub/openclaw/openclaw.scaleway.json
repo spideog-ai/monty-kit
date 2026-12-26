@@ -43,6 +43,13 @@
     }
   },
   "tools": {
+    "allow": [
+      "bundle-mcp",
+      "message",
+      "read",
+      "view_image",
+      "automations"
+    ],
     "exec": {
       "mode": "allowlist",
       "safeBins": []
@@ -56,6 +63,14 @@
       "group:web",
       "browser",
       "nodes"
+    ]
+  },
+  "plugins": {
+    "allow": [
+      "discord",
+      "telegram",
+      "memory-core",
+      "openai"
     ]
   },
   "skills": {
