@@ -9,6 +9,7 @@ User=monty
 Group=monty
 ExecStart=/opt/monty/venv/bin/monty-hw --config /etc/monty/monty.toml
 StateDirectory=monty
+WorkingDirectory=/var/lib/monty
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=yes
