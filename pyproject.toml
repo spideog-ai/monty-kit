@@ -10,6 +10,14 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
+authors = [{ name = "spideog" }]
+keywords = ["raspberry-pi", "mcp", "ai-agent", "home-automation", "gpio"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Home Automation",
+]
 dependencies = [
     "anyio==4.16.0",
     "cryptography==51.0.1",
@@ -21,6 +29,11 @@ dependencies = [
     "starlette==1.10.0",
     "uvicorn==0.58.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/spideog-ai/monty-kit"
+Issues = "https://github.com/spideog-ai/monty-kit/issues"
+Changelog = "https://github.com/spideog-ai/monty-kit/blob/main/CHANGELOG.md"
 
 [project.scripts]
 monty = "monty.cli:main"

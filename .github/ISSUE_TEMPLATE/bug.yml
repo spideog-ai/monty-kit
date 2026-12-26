@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove tokens, keys, IP addresses, hostnames and Wi-Fi names before you post.
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: monty-kit version
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Pi model and RAM
+      description: Or "simulator".
+  - type: textarea
+    attributes:
+      label: Output
+      description: The command output, or the last lines of journalctl -u monty-hw or monty-fleet.
+      render: text
