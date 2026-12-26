@@ -1,6 +1,6 @@
 # Installing monty-kit
 
-`install/install.sh` installs one role on one machine: `hub` runs `monty-fleet`, `worker` runs `monty-hw`. Run it as root on Raspberry Pi OS Trixie. `uv` must already be installed.
+`install/install.sh` installs one role on one machine: `hub` runs `monty-fleet`, `worker` runs `monty-hw`. Run it as root on Raspberry Pi OS Trixie. If `uv` is not on the `PATH`, the script downloads the pinned version, checks its SHA256 and keeps it in `/opt/monty/bin`, where uninstall removes it.
 
 ## From the release tarball
 
@@ -18,7 +18,7 @@ Build the tarball yourself with `scripts/build-installer-tarball.sh`. It writes 
 
 To also check that a download was built by this repository's release workflow, run `gh attestation verify <file> --repo spideog-ai/monty-kit`.
 
-The cloud-init example in `install/cloud-init/user-data.example` needs the tag (such as `v0.1.0-rc1`) for `TAG`, the version (such as `0.1.0rc1`) for `VERSION`, and the `install.sh` line of `SHA256SUMS` for `REPLACE_WITH_SHA256`. The example does not install `uv`, so on a fresh card it stops until you add a step that does.
+The cloud-init example in `install/cloud-init/user-data.example` needs the tag (such as `v0.1.0-rc1`) for `TAG`, the version (such as `0.1.0rc1`) for `VERSION`, and the `install.sh` line of `SHA256SUMS` for `REPLACE_WITH_SHA256`.
 
 Remove it with `uninstall.sh`. It keeps `/etc/monty`, `/var/lib/monty` and the `monty` user unless you add `--purge`. Both accept `--dry-run`.
 

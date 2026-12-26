@@ -11,6 +11,10 @@ UNIT_DIR=/etc/systemd/system
 BIN_LINK=/usr/local/bin/monty
 SERVICE_USER=monty
 PACKAGE=monty-kit
+UV_VERSION=0.11.32
+export UV_NO_CACHE=1
+UV_SHA256_AARCH64=4d4fa08d95b06642e5800df6a22bd71455f23f988269e18da2847971d8c0bf31
+UV_SHA256_X86_64=aab924fd522efd06f1c5f3b93a243864fc453132c94b2dc49f1371b528a4b967
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 role=""
@@ -175,18 +179,40 @@ else
 fi
 
 if [[ $role == worker ]]; then
-  packages=(python3-picamera2 python3-lgpio python3-venv)
+  packages=(python3-picamera2 python3-lgpio python3-venv curl ca-certificates)
 else
-  packages=(python3-venv)
+  packages=(python3-venv curl ca-certificates)
 fi
-command -v uv >/dev/null 2>&1 || {
-  if [[ $dry_run -eq 1 ]]; then
-    note "DRY-RUN note: uv is not installed, a real run would stop here"
-  else
-    die "uv is required: install it first"
-  fi
-}
 system_act apt-get install -y --no-install-recommends "${packages[@]}"
+
+fetch_uv() (
+  case "$(uname -m)" in
+    aarch64) digest=$UV_SHA256_AARCH64 ;;
+    x86_64) digest=$UV_SHA256_X86_64 ;;
+    *) die "no pinned uv for $(uname -m): install uv $UV_VERSION and run this again" ;;
+  esac
+  name="uv-$(uname -m)-unknown-linux-gnu"
+  download="$(mktemp -d)"
+  trap 'rm -rf "$download"' EXIT
+  curl -fsSL --retry 10 --retry-all-errors -o "$download/$name.tar.gz" "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/$name.tar.gz"
+  echo "$digest  $download/$name.tar.gz" | sha256sum -c - >/dev/null || die "checksum mismatch for $name.tar.gz"
+  tar -xzf "$download/$name.tar.gz" -C "$download"
+  install -d -m 0755 "$r_prefix/bin"
+  install -m 0755 "$download/$name/uv" "$r_prefix/bin/uv"
+)
+
+if command -v uv >/dev/null 2>&1; then
+  uv_bin=uv
+else
+  uv_bin="$r_prefix/bin/uv"
+  if [[ -x $uv_bin ]]; then
+    note "keeping existing $PREFIX/bin/uv"
+  elif [[ $dry_run -eq 1 ]]; then
+    note "DRY-RUN would download uv $UV_VERSION, check its SHA256 and install it as $PREFIX/bin/uv"
+  else
+    fetch_uv
+  fi
+fi
 
 if ! getent passwd "$SERVICE_USER" >/dev/null 2>&1; then
   system_act useradd --system --home-dir "$STATE_DIR" --shell /usr/sbin/nologin "$SERVICE_USER"
@@ -227,20 +253,20 @@ else
 fi
 
 if [[ $role == worker ]]; then
-  act uv venv --allow-existing --system-site-packages "$r_prefix/venv"
+  act "$uv_bin" venv --allow-existing --system-site-packages "$r_prefix/venv"
 else
-  act uv venv --allow-existing "$r_prefix/venv"
+  act "$uv_bin" venv --allow-existing "$r_prefix/venv"
 fi
 if [[ $dry_run -eq 1 ]]; then
-  act uv pip install --python "$venv_python" --require-hashes --no-deps -r "$requirements"
-  act uv pip install --python "$venv_python" --no-deps --reinstall-package "$PACKAGE" "$wheel_glob"
+  act "$uv_bin" pip install --python "$venv_python" --require-hashes --no-deps -r "$requirements"
+  act "$uv_bin" pip install --python "$venv_python" --no-deps --reinstall-package "$PACKAGE" "$wheel_glob"
 else
   [[ -f $requirements ]] || die "requirements file not found: $requirements"
   [[ -f $unit_source/$service.service ]] || die "unit file not found: $unit_source/$service.service"
   mapfile -t wheels < <(compgen -G "$wheel_glob" || true)
   [[ ${#wheels[@]} -eq 1 && -f ${wheels[0]} ]] || die "expected exactly one wheel at $wheel_glob"
-  uv pip install --python "$venv_python" --require-hashes --no-deps -r "$requirements"
-  uv pip install --python "$venv_python" --no-deps --reinstall-package "$PACKAGE" "${wheels[0]}"
+  "$uv_bin" pip install --python "$venv_python" --require-hashes --no-deps -r "$requirements"
+  "$uv_bin" pip install --python "$venv_python" --no-deps --reinstall-package "$PACKAGE" "${wheels[0]}"
 fi
 
 # shellcheck disable=SC2016

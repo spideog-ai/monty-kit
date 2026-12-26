@@ -345,3 +345,45 @@ def test_wrapper_drops_privilege_for_abbreviated_options_and_unknown_commands(
     assert not any(
         line.startswith("real") and "HOME=/home/someone" in line for line in lines
     )
+
+
+def path_without_uv(tmp_path: Path, curl_body: str) -> str:
+    bin_dir = tmp_path / "bare"
+    bin_dir.mkdir()
+    tools = "bash uname mktemp install sha256sum rm tar gzip dirname basename"
+    tools += " awk hostname getent"
+    for tool in tools.split():
+        found = shutil.which(tool)
+        if found:
+            (bin_dir / tool).symlink_to(found)
+    curl = bin_dir / "curl"
+    curl.write_text(f"#!/bin/sh\n{curl_body}\n")
+    curl.chmod(0o755)
+    return str(bin_dir)
+
+
+def test_uv_download_with_a_wrong_checksum_installs_nothing(tmp_path: Path) -> None:
+    fake = 'while [ "$1" != -o ]; do shift; done; echo tampered > "$2"'
+    root = tmp_path / "root"
+    result = run(
+        "install.sh",
+        "--role",
+        "hub",
+        "--tarball",
+        str(make_release(tmp_path)),
+        "--root",
+        str(root),
+        env={**os.environ, "PATH": path_without_uv(tmp_path, fake)},
+    )
+    assert result.returncode != 0
+    assert "checksum mismatch for uv-" in result.stderr
+    assert not (root / "opt/monty/bin/uv").exists()
+
+
+def test_installer_uses_the_uv_version_that_ci_pins() -> None:
+    workflow = (INSTALL.parent / ".github/workflows/ci.yml").read_text()
+    script = (INSTALL / "install.sh").read_text()
+    (pinned,) = {
+        line.split()[1] for line in workflow.splitlines() if "version: 0." in line
+    }
+    assert f"UV_VERSION={pinned}\n" in script
