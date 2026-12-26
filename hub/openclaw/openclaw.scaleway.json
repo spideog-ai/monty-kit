@@ -47,6 +47,11 @@
       "mode": "allowlist",
       "safeBins": []
     },
+    "web": {
+      "search": {
+        "enabled": false
+      }
+    },
     "deny": [
       "group:web",
       "browser"

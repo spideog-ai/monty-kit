@@ -15,6 +15,7 @@ Pick one, copy it to `~/.openclaw/openclaw.json` and run `openclaw config valida
 - Exec mode is `allowlist` with no safe binaries. The allowlist itself lives in OpenClaw's separate exec-approvals file and starts empty.
 - No bundled skills, no ClawHub templates, no uploaded skill archives, and auto-update off.
 - Web and browser tools are denied. Without this, `openclaw security audit` reports a critical finding for the default model.
+- Web search is off. Without this, OpenClaw installs an unpinned Perplexity plugin by itself when an OpenRouter key is present.
 - Vision model for `view_image` (ADR-0004), with a fallback.
 
 ## Placeholders

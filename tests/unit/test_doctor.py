@@ -345,6 +345,7 @@ def test_shipped_configs_pass_with_a_matching_environment(
 def test_shipped_configs_deny_web_and_browser_tools(name: str) -> None:
     shipped = json.loads((OPENCLAW_DIR / name).read_text())
     assert shipped["tools"]["deny"] == ["group:web", "browser"]
+    assert shipped["tools"]["web"]["search"] == {"enabled": False}
 
 
 def test_violations_for_the_shipped_config_are_empty() -> None:
