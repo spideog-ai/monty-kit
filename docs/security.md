@@ -14,6 +14,7 @@ The card is not encrypted. Anyone who takes it can read what is on it.
 | Hub, `/var/lib/monty/fleet/mcp-token`, `hooks-token`, `/etc/monty/tls/key.pem` | Loopback tokens and the hub's TLS key | They can pose as your hub |
 | Hub, the photo folder, if `[fleet.photos]` is on | Saved photos | They can see them |
 | Worker, `/var/lib/monty/hw/token`, `/etc/monty/tls/key.pem` | That worker's token and TLS key | They can pose as that worker |
+| Any Pi | Your Wi-Fi password, saved by Raspberry Pi OS | They can join your network. Change the Wi-Fi password. |
 | Any Pi, the boot partition | `user-data`, including a pairing code if you used cloud-init | The code is single-use and expires 10 minutes after `monty pair` |
 
 `/etc/monty/creds/monty-fleet-token.cred` is encrypted with `systemd-creds`. Do not count on that against theft: a plaintext copy of the token sits in `/var/lib/monty/fleet/mcp-token`, and without a TPM the key that decrypts the credential is on the same card.
