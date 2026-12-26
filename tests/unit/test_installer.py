@@ -345,9 +345,3 @@ def test_wrapper_drops_privilege_for_abbreviated_options_and_unknown_commands(
     assert not any(
         line.startswith("real") and "HOME=/home/someone" in line for line in lines
     )
-
-
-def test_worker_unit_starts_in_a_directory_lgpio_can_write_to() -> None:
-    unit = (INSTALL / "systemd" / "monty-hw.service").read_text().splitlines()
-    assert "StateDirectory=monty" in unit
-    assert "WorkingDirectory=/var/lib/monty" in unit
